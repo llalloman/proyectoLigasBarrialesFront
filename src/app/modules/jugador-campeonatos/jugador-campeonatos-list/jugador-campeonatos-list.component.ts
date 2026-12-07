@@ -560,37 +560,7 @@ export class JugadorCampeonatosListComponent implements OnInit {
   }
 
   verHistorial(jugadorId: number): void {
-    // Obtener todas las habilitaciones del jugador
-    this.loading = true;
-    this.jugadorCampeonatosService.getByJugador(jugadorId).subscribe({
-      next: (habilitaciones) => {
-        this.loading = false;
-        if (habilitaciones.length === 0) {
-          alert('Este jugador no tiene historial de habilitaciones.');
-          return;
-        }
-
-        // Formatear el historial
-        let historial = `HISTORIAL DE HABILITACIONES\n\n`;
-        habilitaciones.forEach((h, index) => {
-          historial += `${index + 1}. Campeonato: ${h.campeonato?.nombre || 'N/A'}\n`;
-          historial += `   Equipo: ${h.equipo?.nombre || 'N/A'}\n`;
-          historial += `   Estado: ${this.getEstadoText(h.estado)}\n`;
-          historial += `   Fecha: ${new Date(h.fechaInscripcion).toLocaleDateString()}\n`;
-          if (h.observaciones) {
-            historial += `   Observaciones: ${h.observaciones}\n`;
-          }
-          historial += `   Activo: ${h.activo ? 'Sí' : 'No'}\n\n`;
-        });
-
-        alert(historial);
-      },
-      error: (error) => {
-        this.loading = false;
-        console.error('Error loading historial:', error);
-        this.errorMessage = 'Error al cargar el historial del jugador';
-      }
-    });
+    this.router.navigate(['/jugadores/historial', jugadorId]);
   }
 
   logout(): void {

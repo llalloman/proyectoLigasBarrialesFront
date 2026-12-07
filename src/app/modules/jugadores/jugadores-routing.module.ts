@@ -3,6 +3,7 @@ import { RouterModule, Routes } from '@angular/router';
 import { JugadoresListComponent } from './jugadores-list/jugadores-list.component';
 import { JugadorFormComponent } from './jugador-form/jugador-form.component';
 import { JugadorDetailComponent } from './jugador-detail/jugador-detail.component';
+import { JugadorHistorialComponent } from './jugador-historial/jugador-historial.component';
 
 const routes: Routes = [
   {
@@ -16,6 +17,10 @@ const routes: Routes = [
   {
     path: 'edit/:id',
     component: JugadorFormComponent
+  },
+  {
+    path: 'historial/:id',
+    component: JugadorHistorialComponent
   },
   {
     path: ':id',

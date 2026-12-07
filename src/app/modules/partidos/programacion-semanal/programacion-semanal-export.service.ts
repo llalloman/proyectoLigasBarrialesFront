@@ -87,15 +87,32 @@ export class ProgramacionSemanalExportService {
   }
 
   private svg(data: ProgramacionSemanalExport, fecha: string, filas: ProgramacionExportFila[], logo?: string): string {
-    const alto = Math.min(64, Math.floor(760 / Math.max(filas.length, 1)));
-    const contenido = filas.map((fila, indice) => {
-      const y = 380 + indice * alto;
-      return `<rect x="54" y="${y}" width="972" height="${alto - 6}" rx="5" fill="${indice % 2 ? '#F7FAFC' : '#FFFFFF'}"/><text x="85" y="${y + alto / 2 + 7}" class="hora">${this.xml(fila.hora)}</text><text x="180" y="${y + alto / 2 + 7}" class="cancha">${this.xml(this.recortar(fila.cancha, 15))}</text><text x="420" y="${y + alto / 2 + 7}" class="equipo" text-anchor="end">${this.xml(this.recortar(fila.local, 21))}</text><text x="475" y="${y + alto / 2 + 7}" class="vs" text-anchor="middle">VS</text><text x="530" y="${y + alto / 2 + 7}" class="equipo">${this.xml(this.recortar(fila.visitante, 21))}</text><text x="875" y="${y + alto / 2 + 7}" class="vocal" text-anchor="middle">${this.xml(this.recortar(fila.vocal, 20))}</text>`;
+    const porCancha = new Map<string, ProgramacionExportFila[]>();
+    for (const fila of filas) {
+      const cancha = fila.cancha?.trim() || 'Sin cancha asignada';
+      porCancha.set(cancha, [...(porCancha.get(cancha) ?? []), fila]);
+    }
+    const grupos = [...porCancha.entries()];
+    const altoCancha = 42;
+    const espacioDisponible = 840 - grupos.length * altoCancha;
+    const altoFila = Math.min(64, Math.max(42, Math.floor(espacioDisponible / Math.max(filas.length, 1))));
+    let yActual = 380;
+    let indiceFila = 0;
+    const contenido = grupos.map(([cancha, partidos]) => {
+      const encabezado = `<rect x="54" y="${yActual}" width="972" height="34" rx="5" fill="#0B5A91"/><text x="72" y="${yActual + 23}" class="canchaTitulo">CANCHA: ${this.xml(this.recortar(cancha, 78))}</text>`;
+      yActual += altoCancha;
+      const filasSvg = partidos.map((fila) => {
+        const y = yActual;
+        yActual += altoFila;
+        const fondo = indiceFila++ % 2 ? '#F7FAFC' : '#FFFFFF';
+        return `<rect x="54" y="${y}" width="972" height="${altoFila - 6}" rx="5" fill="${fondo}"/><text x="90" y="${y + altoFila / 2 + 7}" class="hora" text-anchor="middle">${this.xml(fila.hora)}</text><text x="445" y="${y + altoFila / 2 + 7}" class="equipo" text-anchor="end">${this.xml(this.recortar(fila.local, 24))}</text><text x="500" y="${y + altoFila / 2 + 7}" class="vs" text-anchor="middle">VS</text><text x="555" y="${y + altoFila / 2 + 7}" class="equipo">${this.xml(this.recortar(fila.visitante, 24))}</text><text x="890" y="${y + altoFila / 2 + 7}" class="vocal" text-anchor="middle">${this.xml(this.recortar(fila.vocal, 22))}</text>`;
+      }).join('');
+      return encabezado + filasSvg;
     }).join('');
     const sello = data.estado === 'confirmada' ? 'PROGRAMACIÓN OFICIAL' : 'BORRADOR';
     const logoSvg = logo ? `<circle cx="950" cy="130" r="67" fill="#fff" opacity=".16"/><image href="${logo}" x="895" y="75" width="110" height="110" preserveAspectRatio="xMidYMid meet"/>` : '';
     const marca = logo ? `<image href="${logo}" x="300" y="650" width="480" height="480" opacity=".08" preserveAspectRatio="xMidYMid meet"/>` : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><style>.titulo{font:700 44px Arial;fill:#fff}.liga{font:700 23px Arial;fill:#9DCEFF}.meta{font:600 21px Arial;fill:#DBEAFE}.sello{font:700 17px Arial;fill:#FACC15}.cab{font:700 16px Arial;fill:#52616B}.hora{font:700 23px Arial;fill:#0F2E4F}.cancha{font:600 17px Arial;fill:#52616B}.equipo{font:700 17px Arial;fill:#16263A}.vs{font:700 18px Arial;fill:#D19D12}.vocal{font:700 16px Arial;fill:#1677C7}.pie{font:600 15px Arial;fill:#DBEAFE}</style><rect width="1080" height="1350" fill="#063B75"/><rect width="1080" height="280" fill="#183554"/><text x="54" y="76" class="liga">${this.xml(data.liga)}</text><text x="54" y="140" class="titulo">PROGRAMACIÓN SEMANAL</text><text x="54" y="188" class="meta">${this.xml(data.campeonato)} · ${this.xml(data.etapa)}</text><text x="54" y="224" class="meta">${this.xml(this.recortar(data.seleccion, 62))} · ${this.fechaTexto(fecha)}</text><text x="54" y="257" class="sello">${sello}</text>${logoSvg}${marca}<rect x="54" y="320" width="972" height="48" rx="5" fill="#D5B117"/><text x="85" y="351" class="cab">HORA</text><text x="180" y="351" class="cab">CANCHA</text><text x="475" y="351" class="cab" text-anchor="middle">ENCUENTRO</text><text x="875" y="351" class="cab" text-anchor="middle">VOCAL</text>${contenido}<text x="54" y="1285" class="pie">Sistema de Ligas Barriales</text><text x="1026" y="1285" class="pie" text-anchor="end">${sello}</text></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><style>.titulo{font:700 44px Arial;fill:#fff}.liga{font:700 23px Arial;fill:#9DCEFF}.meta{font:600 21px Arial;fill:#DBEAFE}.sello{font:700 17px Arial;fill:#FACC15}.cab{font:700 16px Arial;fill:#52616B}.hora{font:700 23px Arial;fill:#0F2E4F}.canchaTitulo{font:700 17px Arial;fill:#FFFFFF}.equipo{font:700 17px Arial;fill:#16263A}.vs{font:700 18px Arial;fill:#D19D12}.vocal{font:700 16px Arial;fill:#1677C7}.pie{font:600 15px Arial;fill:#DBEAFE}</style><rect width="1080" height="1350" fill="#063B75"/><rect width="1080" height="280" fill="#183554"/><text x="54" y="76" class="liga">${this.xml(data.liga)}</text><text x="54" y="140" class="titulo">PROGRAMACIÓN SEMANAL</text><text x="54" y="188" class="meta">${this.xml(data.campeonato)} · ${this.xml(data.etapa)}</text><text x="54" y="224" class="meta">${this.xml(this.recortar(data.seleccion, 62))} · ${this.fechaTexto(fecha)}</text><text x="54" y="257" class="sello">${sello}</text>${logoSvg}${marca}<rect x="54" y="320" width="972" height="48" rx="5" fill="#D5B117"/><text x="90" y="351" class="cab" text-anchor="middle">HORA</text><text x="500" y="351" class="cab" text-anchor="middle">ENCUENTRO</text><text x="890" y="351" class="cab" text-anchor="middle">VOCAL</text>${contenido}<text x="54" y="1285" class="pie">Sistema de Ligas Barriales</text><text x="1026" y="1285" class="pie" text-anchor="end">${sello}</text></svg>`;
   }
 
   private ordenar(filas: ProgramacionExportFila[]): ProgramacionExportFila[] { return [...filas].sort((a, b) => `${a.fecha}|${a.cancha}|${a.hora}`.localeCompare(`${b.fecha}|${b.cancha}|${b.hora}`)); }

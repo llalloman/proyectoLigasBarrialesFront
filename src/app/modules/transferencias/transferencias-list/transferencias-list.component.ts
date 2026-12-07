@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -106,8 +106,13 @@ export class TransferenciasListComponent implements OnInit {
     private ligasService: LigasService,
     private campeonatosService: CampeonatosService,
     private equiposService: EquiposService,
-    private pdfTransferenciaService: PdfTransferenciaService
+    private pdfTransferenciaService: PdfTransferenciaService,
+    private router: Router
   ) {}
+
+  verHistorialJugador(jugadorId: number): void {
+    this.router.navigate(['/jugadores/historial', jugadorId]);
+  }
 
   ngOnInit(): void {
     this.authService.currentUser$.subscribe((user) => {

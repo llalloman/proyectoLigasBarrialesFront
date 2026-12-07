@@ -1,0 +1,121 @@
+<div class="page-container">
+  <header class="page-header">
+    <h1>Sistema de Ligas Barriales</h1>
+    <div class="user-info" *ngIf="user$ | async as user">
+      <span>{{ user.nombre }}</span>
+      <span class="user-role">({{ user.rol.nombre }})</span>
+      <button type="button" class="btn-logout" (click)="logout()">Cerrar Sesión</button>
+    </div>
+  </header>
+
+  <app-main-nav></app-main-nav>
+
+  <main class="content">
+    <div class="module-header">
+      <div>
+        <button type="button" class="back-link" (click)="volver()">← Volver</button>
+        <h2>Historial del jugador</h2>
+        <p>Cronología deportiva construida con los registros conservados por el sistema.</p>
+      </div>
+      <div class="export-actions" *ngIf="reporte">
+        <button type="button" class="btn btn-outline" [disabled]="exportando" (click)="descargarPdf()">PDF</button>
+        <button type="button" class="btn btn-outline" [disabled]="exportando" (click)="descargarExcel()">Excel</button>
+      </div>
+    </div>
+
+    <div class="alert" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="loading" *ngIf="loading">Cargando historial...</div>
+
+    <ng-container *ngIf="!loading && opciones">
+      <section class="player-card">
+        <div class="avatar">
+          <img *ngIf="opciones.jugador.imagen; else initials" [src]="opciones.jugador.imagen" [alt]="opciones.jugador.nombre" />
+          <ng-template #initials>{{ iniciales(opciones.jugador.nombre) }}</ng-template>
+        </div>
+        <div class="player-copy">
+          <h3>{{ opciones.jugador.nombre }}</h3>
+          <span>{{ opciones.jugador.cedula || 'Sin documento' }}</span>
+          <span>Equipo actual: {{ opciones.jugador.equipoActual }}</span>
+        </div>
+        <label>
+          Campeonato
+          <select [(ngModel)]="campeonatoId" (change)="cargarHistorial()">
+            <option *ngFor="let campeonato of opciones.campeonatos" [ngValue]="campeonato.id">
+              {{ campeonato.nombre }} · {{ campeonato.ligaNombre }}
+            </option>
+          </select>
+        </label>
+      </section>
+
+      <ng-container *ngIf="reporte as data">
+        <section class="summary-grid">
+          <article><span>Habilitaciones</span><strong>{{ data.resumen.habilitaciones }}</strong></article>
+          <article><span>Transferencias</span><strong>{{ data.resumen.transferencias }}</strong></article>
+          <article><span>Cambios de dorsal</span><strong>{{ data.resumen.cambiosDorsal }}</strong></article>
+          <article><span>Partidos jugados</span><strong>{{ data.participacion.resumen.partidosJugados }}</strong></article>
+          <article><span>Goles</span><strong>{{ data.resumen.goles }}</strong></article>
+          <article><span>Sanciones activas</span><strong>{{ data.resumen.sancionesActivas }}</strong></article>
+        </section>
+
+        <section class="filters-card">
+          <label>
+            Tipo de evento
+            <select [(ngModel)]="tipo">
+              <option value="">Todos</option>
+              <option *ngFor="let opcion of tiposEventos" [value]="opcion">{{ nombreTipo(opcion) }}</option>
+            </select>
+          </label>
+          <label>
+            Buscar
+            <input [(ngModel)]="busqueda" placeholder="Equipo, motivo o evento" />
+          </label>
+          <label>
+            Desde
+            <input type="date" [(ngModel)]="fechaDesde" />
+          </label>
+          <label>
+            Hasta
+            <input type="date" [(ngModel)]="fechaHasta" />
+          </label>
+          <label>
+            Orden
+            <select [(ngModel)]="orden">
+              <option value="desc">Más reciente primero</option>
+              <option value="asc">Más antiguo primero</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-outline" (click)="limpiarFiltros()">Limpiar</button>
+        </section>
+
+        <section class="timeline-card">
+          <div class="section-heading">
+            <div>
+              <h3>Línea de tiempo</h3>
+              <p>{{ data.contexto.campeonatoNombre }} · {{ eventosFiltrados.length }} evento(s)</p>
+            </div>
+          </div>
+
+          <div class="empty" *ngIf="!eventosFiltrados.length">No existen eventos para los filtros seleccionados.</div>
+          <div class="timeline" *ngIf="eventosFiltrados.length">
+            <article *ngFor="let evento of eventosFiltrados" [attr.data-type]="evento.tipo">
+              <div class="marker"></div>
+              <div class="event-card">
+                <div class="event-meta">
+                  <span class="event-type">{{ nombreTipo(evento.tipo) }}</span>
+                  <time>{{ evento.fecha | date:'dd/MM/yyyy HH:mm' }}</time>
+                </div>
+                <h4>{{ evento.titulo }}</h4>
+                <p>{{ evento.detalle }}</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <p class="history-note">
+          El historial muestra los registros que la base conserva actualmente. Los rechazos antiguos de solicitudes
+          reutilizadas antes de esta vista no pueden reconstruirse si fueron sobrescritos.
+        </p>
+      </ng-container>
+    </ng-container>
+  </main>
+</div>

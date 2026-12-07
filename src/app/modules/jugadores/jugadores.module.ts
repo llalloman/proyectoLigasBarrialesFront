@@ -8,12 +8,14 @@ import { JugadorDetailComponent } from './jugador-detail/jugador-detail.componen
 import { ImageUploadComponent } from '../../shared/components/image-upload/image-upload.component';
 import { MainNavComponent } from '../../shared/components/main-nav/main-nav.component';
 import { SearchableSelectComponent } from '../../shared/components/searchable-select/searchable-select.component';
+import { JugadorHistorialComponent } from './jugador-historial/jugador-historial.component';
 
 @NgModule({
   declarations: [
     JugadoresListComponent,
     JugadorFormComponent,
-    JugadorDetailComponent
+    JugadorDetailComponent,
+    JugadorHistorialComponent
   ],
   imports: [
     CommonModule,

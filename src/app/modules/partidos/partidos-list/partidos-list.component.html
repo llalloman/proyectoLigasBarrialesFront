@@ -108,6 +108,33 @@
           <option *ngFor="let j of jornadas" [ngValue]="j">Jornada {{ j }}</option>
         </select>
       </div>
+      <div class="filter-item">
+        <label for="fechaDesde">Fecha desde</label>
+        <input
+          id="fechaDesde"
+          type="date"
+          class="filter-select"
+          [(ngModel)]="fechaDesde"
+          [max]="fechaHasta || null"
+          (change)="onFechaDesdeChange()"
+        />
+      </div>
+      <div class="filter-item">
+        <label for="fechaHasta">Fecha hasta</label>
+        <input
+          id="fechaHasta"
+          type="date"
+          class="filter-select"
+          [(ngModel)]="fechaHasta"
+          [min]="fechaDesde || null"
+          (change)="onFechaHastaChange()"
+        />
+      </div>
+      <div class="filter-item filter-action" *ngIf="fechaDesde || fechaHasta">
+        <button type="button" class="btn-clear-filters" (click)="limpiarRangoFechas()">
+          Limpiar fechas
+        </button>
+      </div>
     </div>
   </div>
 
@@ -117,7 +144,7 @@
       <span>Descargar partidos filtrados</span><button (click)="exportarPdf()">PDF</button><button (click)="exportarExcel()">Excel</button><button *ngIf="puedeImagenJornada" (click)="exportarImagen()">Imagen de jornada</button>
     </div>
     <div class="filtros-rapidos" *ngIf="selectedCampeonatoId && !loading">
-      <button [class.active]="filtroRapidoEstado === 'todos'" (click)="seleccionarFiltroRapido('todos')">Todos ({{ partidos.length }})</button>
+      <button [class.active]="filtroRapidoEstado === 'todos'" (click)="seleccionarFiltroRapido('todos')">Todos ({{ partidosSinFiltroEstado.length }})</button>
       <button [class.active]="filtroRapidoEstado === 'pendientes'" (click)="seleccionarFiltroRapido('pendientes')">Pendientes ({{ contarEstado('pendientes') }})</button>
       <button [class.active]="filtroRapidoEstado === 'jugado'" (click)="seleccionarFiltroRapido('jugado')">Jugados ({{ contarEstado('jugado') }})</button>
       <button [class.active]="filtroRapidoEstado === 'en_juego'" (click)="seleccionarFiltroRapido('en_juego')">En juego ({{ contarEstado('en_juego') }})</button>

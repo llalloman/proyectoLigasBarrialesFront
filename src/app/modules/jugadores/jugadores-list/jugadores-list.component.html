@@ -142,6 +142,9 @@
           <button class="btn-icon" (click)="viewJugador(jugador.id)" title="Ver detalles">
             👁️
           </button>
+          <button class="btn-icon" (click)="viewHistorial(jugador.id)" title="Ver historial deportivo">
+            📋
+          </button>
           <button *ngIf="permissions.canEditJugador()" class="btn-icon" (click)="editJugador(jugador.id)" title="Editar">
             ✏️
           </button>

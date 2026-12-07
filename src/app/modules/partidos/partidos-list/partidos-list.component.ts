@@ -44,6 +44,8 @@ export class PartidosListComponent implements OnInit {
   selectedCategoriaId: number | null = null;
   selectedEtapa = '';
   selectedJornada: number | null = null;
+  fechaDesde = '';
+  fechaHasta = '';
   filtroRapidoEstado: 'todos' | 'pendientes' | 'en_juego' | 'jugado' | 'suspendido' = 'todos';
 
   // Paginación de jornadas
@@ -108,6 +110,8 @@ export class PartidosListComponent implements OnInit {
       if (params['volverCategoriaId']) this.selectedCategoriaId = +params['volverCategoriaId'];
       if (params['volverEtapa']) this.selectedEtapa = params['volverEtapa'];
       if (params['volverJornada']) this.selectedJornada = +params['volverJornada'];
+      if (params['volverFechaDesde']) this.fechaDesde = params['volverFechaDesde'];
+      if (params['volverFechaHasta']) this.fechaHasta = params['volverFechaHasta'];
       if (params['volverEstado']) this.filtroRapidoEstado = params['volverEstado'];
       if (params['volverJornadasPorPagina']) this.jornadasPerPage = +params['volverJornadasPorPagina'];
       this.paginaRetornoPendiente = params['volverPagina'] ? +params['volverPagina'] : null;
@@ -154,6 +158,7 @@ export class PartidosListComponent implements OnInit {
     this.partidos = [];
     this.selectedCampeonatoId = null;
     this.selectedCategoriaId = null;
+    this.limpiarRangoFechas(false);
     if (this.selectedLigaId) this.loadCampeonatos(this.selectedLigaId);
   }
 
@@ -161,6 +166,7 @@ export class PartidosListComponent implements OnInit {
     this.categorias = [];
     this.selectedCategoriaId = null;
     this.partidos = [];
+    this.limpiarRangoFechas(false);
     if (this.selectedCampeonatoId) {
       this.loadCategorias(this.selectedCampeonatoId);
       this.cargarPartidos();
@@ -169,6 +175,26 @@ export class PartidosListComponent implements OnInit {
 
   onFiltroChange(): void {
     this.cargarPartidos();
+  }
+
+  onFechaDesdeChange(): void {
+    if (this.fechaDesde && this.fechaHasta && this.fechaDesde > this.fechaHasta) {
+      this.fechaHasta = this.fechaDesde;
+    }
+    this.currentJornadaPage = 1;
+  }
+
+  onFechaHastaChange(): void {
+    if (this.fechaDesde && this.fechaHasta && this.fechaHasta < this.fechaDesde) {
+      this.fechaDesde = this.fechaHasta;
+    }
+    this.currentJornadaPage = 1;
+  }
+
+  limpiarRangoFechas(reiniciarPagina = true): void {
+    this.fechaDesde = '';
+    this.fechaHasta = '';
+    if (reiniciarPagina) this.currentJornadaPage = 1;
   }
 
   cargarPartidos(): void {
@@ -208,10 +234,19 @@ export class PartidosListComponent implements OnInit {
     this.jornadas = [...new Set(filtrados.map((p) => p.jornada))].sort((a, b) => a - b);
   }
 
-  get partidosFiltrados(): Partido[] {
+  get partidosSinFiltroEstado(): Partido[] {
     return this.partidos.filter((p) => {
       if (this.selectedEtapa && p.etapa !== this.selectedEtapa) return false;
       if (this.selectedJornada && p.jornada !== this.selectedJornada) return false;
+      const fechaPartido = p.fechaPartido ? String(p.fechaPartido).slice(0, 10) : '';
+      if (this.fechaDesde && (!fechaPartido || fechaPartido < this.fechaDesde)) return false;
+      if (this.fechaHasta && (!fechaPartido || fechaPartido > this.fechaHasta)) return false;
+      return true;
+    });
+  }
+
+  get partidosFiltrados(): Partido[] {
+    return this.partidosSinFiltroEstado.filter((p) => {
       if (this.filtroRapidoEstado === 'pendientes' && !['programado', 'suspendido'].includes(p.estado)) return false;
       if (this.filtroRapidoEstado === 'en_juego' && p.estado !== 'en_juego') return false;
       if (this.filtroRapidoEstado === 'jugado' && p.estado !== 'jugado') return false;
@@ -219,7 +254,7 @@ export class PartidosListComponent implements OnInit {
       return true;
     });
   }
-  contarEstado(estado: 'pendientes' | 'en_juego' | 'jugado' | 'suspendido'): number { return this.partidos.filter(p => estado === 'pendientes' ? ['programado', 'suspendido'].includes(p.estado) : p.estado === estado).length; }
+  contarEstado(estado: 'pendientes' | 'en_juego' | 'jugado' | 'suspendido'): number { return this.partidosSinFiltroEstado.filter(p => estado === 'pendientes' ? ['programado', 'suspendido'].includes(p.estado) : p.estado === estado).length; }
   seleccionarFiltroRapido(filtro: 'todos' | 'pendientes' | 'en_juego' | 'jugado' | 'suspendido'): void { this.filtroRapidoEstado = filtro; this.currentJornadaPage = 1; }
 
   get partidosPorJornada(): Map<number, Partido[]> {
@@ -277,6 +312,8 @@ export class PartidosListComponent implements OnInit {
       volverCategoriaId: this.selectedCategoriaId,
       volverEtapa: this.selectedEtapa || null,
       volverJornada: this.selectedJornada,
+      volverFechaDesde: this.fechaDesde || null,
+      volverFechaHasta: this.fechaHasta || null,
       volverEstado: this.filtroRapidoEstado === 'todos' ? null : this.filtroRapidoEstado,
       volverPagina: this.currentJornadaPage,
       volverJornadasPorPagina: this.jornadasPerPage,

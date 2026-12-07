@@ -131,6 +131,10 @@ export class JugadoresListComponent implements OnInit {
     this.router.navigate(['/jugadores', id]);
   }
 
+  viewHistorial(id: number): void {
+    this.router.navigate(['/jugadores/historial', id]);
+  }
+
   editJugador(id: number): void {
     this.router.navigate(['/jugadores/edit', id]);
   }

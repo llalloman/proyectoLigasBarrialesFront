@@ -2,7 +2,7 @@
 
 Aplicacion web construida con Angular, TypeScript, RxJS y SCSS.
 
-**Estado de documentacion:** actualizado el 22/11/2026.
+**Estado de documentacion:** actualizado el 24/11/2026.
 Para el estado funcional completo del sistema, revisar [../ESTADO_ACTUAL_PROYECTO.md](../ESTADO_ACTUAL_PROYECTO.md).
 
 Actualizacion 12/11/2026: el formulario de habilitacion detecta bajas anteriores y solicita la justificacion del reingreso. La bandeja de pendientes incluye revision de ficha anterior, goles, sanciones y transferencias, ademas de la regularizacion de solicitudes historicas antes de aprobar.
@@ -101,6 +101,7 @@ npm run lint
 - Filtros avanzados por rol.
 - Autocomplete de jugadores.
 - Rutas `/reportes`, `/reportes/equipos` y `/reportes/jugadores`, enlazadas desde el dashboard y el menu Competencia.
+- Ruta `/jugadores/historial/:id` con linea de tiempo, filtros y exportaciones, accesible desde jugadores, habilitaciones y transferencias.
 - Filtros en cascada.
 - Formularios reactivos.
 - Generacion de PDFs operativos.
@@ -118,6 +119,8 @@ npm run lint
 - Campana SVG global con contador, panel de cinco avisos recientes y actualizacion cada 60 segundos.
 - Bandeja `/notificaciones` con filtros por estado y tipo, lectura individual o masiva y acceso directo al modulo relacionado.
 - Filtros visuales para habilitaciones, transferencias, solicitudes de horario, sanciones, programaciones y reprogramaciones.
+- Imagen de programación semanal agrupada por cancha para evitar superposición de nombres largos.
+- Rango de fechas en `/partidos`, aplicado al listado, contadores, exportaciones y retorno desde actas.
 
 ## Testing
 

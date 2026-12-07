@@ -159,7 +159,8 @@ export interface ReporteJugador {
   }>;
   transferencias: Array<{
     id: number; equipoOrigen: string; equipoDestino: string; fecha: string;
-    estadoOrigen: string; estadoDirectivo: string;
+    estadoOrigen: string; estadoDirectivo: string; fechaDecisionOrigen?: string | null;
+    fechaDecisionDirectivo?: string | null; observaciones?: string;
   }>;
   cambiosDorsal: Array<{
     id: number; etapa: string; dorsalAnterior: number | null; dorsalNuevo: number;
@@ -244,4 +245,23 @@ export interface ReporteJugadorOpcion {
 export interface ReporteJugadoresOpciones {
   etapas: string[];
   jugadores: ReporteJugadorOpcion[];
+}
+
+export interface HistorialJugadorOpciones {
+  jugador: {
+    id: number;
+    nombre: string;
+    cedula: string;
+    imagen: string | null;
+    equipoActual: string;
+  };
+  campeonatos: Array<{
+    id: number;
+    nombre: string;
+    ligaId: number;
+    ligaNombre: string;
+    fechaInicio: string;
+    fechaFin: string;
+    estado: string;
+  }>;
 }

@@ -286,6 +286,14 @@
       <div class="card-actions">
         <button
           type="button"
+          class="btn-icon"
+          (click)="verHistorialJugador(transferencia.jugadorId)"
+          title="Ver historial deportivo"
+        >
+          📋
+        </button>
+        <button
+          type="button"
           class="btn-icon btn-success"
           (click)="descargarPdf(transferencia)"
           title="Descargar PDF"

@@ -125,6 +125,10 @@
     label { font-weight: 600; color: #2c3e50; font-size: 0.88rem; }
   }
 
+  .filter-action {
+    justify-content: flex-end;
+  }
+
   .filter-select {
     padding: 0.65rem 0.75rem;
     border: 1px solid #ced4da;

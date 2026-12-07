@@ -135,6 +135,14 @@
       <div class="card-actions">
         <button
           type="button"
+          class="btn-icon"
+          (click)="verHistorial(habilitacion.jugadorId)"
+          title="Ver historial deportivo"
+        >
+          📋
+        </button>
+        <button
+          type="button"
           class="btn-icon btn-success"
           (click)="revisarParaAprobar(habilitacion.id)"
           title="Revisar y aprobar"

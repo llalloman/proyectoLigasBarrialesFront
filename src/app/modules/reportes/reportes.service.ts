@@ -7,6 +7,7 @@ import {
   ReporteCampeonatoFiltros,
   ReporteEntidadFiltros,
   ReporteEquipo,
+  HistorialJugadorOpciones,
   ReporteJugador,
   ReporteJugadoresOpciones,
 } from './reportes.model';
@@ -35,6 +36,12 @@ export class ReportesService {
     params = params.set('jugadorId', String(filtros.jugadorId));
     if (filtros.equipoId) params = params.set('equipoId', String(filtros.equipoId));
     return this.http.get<ReporteJugador>(`${this.apiUrl}/jugador`, { params });
+  }
+
+  obtenerOpcionesHistorialJugador(jugadorId: number): Observable<HistorialJugadorOpciones> {
+    return this.http.get<HistorialJugadorOpciones>(
+      `${this.apiUrl}/jugador/${jugadorId}/opciones-historial`,
+    );
   }
 
   obtenerOpcionesJugadores(filtros: ReporteEntidadFiltros): Observable<ReporteJugadoresOpciones> {

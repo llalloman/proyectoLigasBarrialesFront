@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { JugadorCampeonatosService } from '../jugador-campeonatos.service';
 import { PermissionsService } from '../../../core/services/permissions.service';
@@ -65,8 +65,13 @@ export class JugadorCampeonatosPendientesComponent implements OnInit {
   constructor(
     private jugadorCampeonatosService: JugadorCampeonatosService,
     public permissions: PermissionsService,
-    private authService: AuthService
+    private authService: AuthService,
+    private router: Router
   ) {}
+
+  verHistorial(jugadorId: number): void {
+    this.router.navigate(['/jugadores/historial', jugadorId]);
+  }
 
   ngOnInit(): void {
     this.loadPendientes();
