@@ -21,10 +21,14 @@
     <div class="nav-dropdown">
       <a *ngIf="permissions.canAccessCampeonatos()" routerLink="/campeonatos" routerLinkActive="active">🏅 Campeonatos</a>
       <a *ngIf="permissions.canAccessPartidos()" routerLink="/partidos" routerLinkActive="active">📅 Partidos</a>
+      <a *ngIf="permissions.canAccessPartidos()" routerLink="/vocalias" routerLinkActive="active">🎙️ Vocalías en vivo</a>
       <a *ngIf="permissions.canAccessSolicitudesHorario()" routerLink="/partidos/solicitudes-horario" routerLinkActive="active">🕒 Solicitudes de horario</a>
       <a *ngIf="permissions.canAccessTablaPosiciones()" routerLink="/tabla-posiciones" routerLinkActive="active">📊 Tabla</a>
       <a *ngIf="permissions.canAccessGoleadores()" routerLink="/goleadores" routerLinkActive="active">⚽ Goleadores</a>
       <a *ngIf="permissions.canAccessReportes()" routerLink="/reportes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">📈 Reportes</a>
+      <a *ngIf="permissions.canAccessReportes()" routerLink="/reportes/comparativa" routerLinkActive="active">📊 Comparar etapas</a>
+      <a *ngIf="permissions.canAccessReportes()" routerLink="/reportes/comparativa-campeonatos" routerLinkActive="active">📊 Comparar campeonatos</a>
+      <a *ngIf="permissions.canAccessReportes()" routerLink="/reportes/tendencias" routerLinkActive="active">📉 Tendencias por jornada</a>
       <a *ngIf="permissions.canAccessReportes()" routerLink="/reportes/equipos" routerLinkActive="active">📋 Reporte por equipo</a>
       <a *ngIf="permissions.canAccessReportes()" routerLink="/reportes/jugadores" routerLinkActive="active">🕓 Historial de jugador</a>
     </div>

@@ -135,13 +135,21 @@
           Limpiar fechas
         </button>
       </div>
+      <div class="filter-item">
+        <label for="ordenPartidos">Ordenar partidos</label>
+        <select id="ordenPartidos" class="filter-select" [(ngModel)]="ordenVisual" (ngModelChange)="currentJornadaPage = 1">
+          <option value="jornada">Por jornada</option>
+          <option value="fecha_asc">Fecha y hora: primero los anteriores</option>
+          <option value="fecha_desc">Fecha y hora: primero los recientes</option>
+        </select>
+      </div>
     </div>
   </div>
 
   <!-- Contenido principal -->
   <div class="content-area">
     <div class="export-actions" *ngIf="selectedCampeonatoId && partidosFiltrados.length">
-      <span>Descargar partidos filtrados</span><button (click)="exportarPdf()">PDF</button><button (click)="exportarExcel()">Excel</button><button *ngIf="puedeImagenJornada" (click)="exportarImagen()">Imagen de jornada</button>
+      <span>Descargar partidos filtrados</span><button (click)="exportarPdf()">PDF</button><button (click)="exportarExcel()">Excel</button><button (click)="exportarImagen()">Imagen PNG</button>
     </div>
     <div class="filtros-rapidos" *ngIf="selectedCampeonatoId && !loading">
       <button [class.active]="filtroRapidoEstado === 'todos'" (click)="seleccionarFiltroRapido('todos')">Todos ({{ partidosSinFiltroEstado.length }})</button>
@@ -182,7 +190,8 @@
     <div *ngIf="!loading && partidosFiltrados.length > 0">
       <div *ngFor="let jornada of jornadasPaginadas" class="jornada-section">
         <div class="jornada-header">
-          <span class="jornada-badge">Jornada {{ jornada }}</span>
+          <span class="jornada-badge" *ngIf="ordenVisual === 'jornada'">Jornada {{ jornada }}</span>
+          <span class="jornada-badge" *ngIf="ordenVisual !== 'jornada'">{{ etiquetaFechaGrupo(jornada) }}</span>
           <span class="jornada-count">{{ (partidosPorJornada.get(jornada) ?? []).length }} partido(s)</span>
         </div>
 
@@ -204,6 +213,10 @@
                 {{ partido.fechaPartido ? (partido.fechaPartido | date:'dd/MM/yyyy':'UTC') : 'Sin fecha' }}
                 {{ partido.horaPartido ? ' · ' + partido.horaPartido : '' }}
               </span>
+            </div>
+
+            <div class="partido-contexto" *ngIf="ordenVisual !== 'jornada'">
+              {{ partido.categoria?.nombre ?? 'Categoría' }} · {{ partido.etapa }} · Jornada {{ partido.jornada }}
             </div>
 
             <div class="plantilla-indicador" [class.guardada]="partido.plantillaGuardada" [class.pendiente]="!partido.plantillaGuardada">
@@ -258,6 +271,16 @@
               <span *ngIf="partido.resultadoAdministrativoPorExpulsion"> · Equipo expulsado</span>
             </div>
 
+            <div *ngIf="partido.noPresentacion && partido.noPresentacion !== 'ninguno'" class="partido-sancion">
+              No presentación: {{ partido.noPresentacion === 'ambos' ? 'ambos equipos' : partido.noPresentacion === 'local' ? (partido.equipoLocal?.nombre ?? 'Local') : (partido.equipoVisitante?.nombre ?? 'Visitante') }}
+            </div>
+
+            <div *ngIf="partido.estado === 'jugado' && partido.puntosAnulados && partido.puntosAnulados !== 'ninguno'" class="partido-sancion">
+              Puntos no adjudicados: {{ partido.puntosAnulados === 'ambos' ? 'ambos equipos' : partido.puntosAnulados === 'local' ? (partido.equipoLocal?.nombre ?? 'Local') : (partido.equipoVisitante?.nombre ?? 'Visitante') }}.
+              <span *ngIf="partido.referenciaResolucionPuntos"> Resolución: {{ partido.referenciaResolucionPuntos }}.</span>
+              <span *ngIf="partido.motivoAnulacionPuntos" class="detalle-anulacion-puntos">Motivo: {{ partido.motivoAnulacionPuntos }}</span>
+            </div>
+
             <!-- Acciones -->
             <div class="partido-acciones" *ngIf="permissions.canEditPartido() || permissions.canConsultarActa()">
               <button
@@ -268,7 +291,7 @@
                 ⚽ Resultado
               </button>
               <button
-                *ngIf="permissions.canEditPartido() && partidoEstaBloqueado(partido)"
+                *ngIf="permissions.canEditPartido() && partidoEstaBloqueado(partido) && (!partido.noPresentacion || partido.noPresentacion === 'ninguno')"
                 class="btn-accion btn-desbloquear"
                 (click)="desbloquearCorreccion(partido)"
                 title="Habilitar temporalmente la corrección del partido"
@@ -288,6 +311,9 @@
               <a *ngIf="permissions.canConsultarActa()" [routerLink]="['/partidos', partido.id, 'acta']" [queryParams]="parametrosRetornoActa()" class="btn-accion btn-acta">
                 📋 Acta
               </a>
+              <a *ngIf="permissions.canEditPartido() && (partido.estado === 'programado' || partido.estado === 'en_juego' || (partido.noPresentacion && partido.noPresentacion !== 'ninguno'))" [routerLink]="['/vocalias', partido.id]" [queryParams]="parametrosRetornoActa()" class="btn-accion btn-acta" title="Abrir vocalía en vivo">
+                🎙️ Vocalía
+              </a>
               <a *ngIf="permissions.canEditPartido() && !partidoEstaBloqueado(partido)" [routerLink]="['/partidos/editar', partido.id]" [queryParams]="parametrosRetornoActa()" class="btn-accion btn-editar">
                 ✏️ Editar
               </a>
@@ -299,7 +325,7 @@
       <!-- Paginador de jornadas -->
       <div *ngIf="totalJornadasPages > 1" class="paginator-container">
         <div class="paginator-left">
-          <label>Jornadas por página:</label>
+          <label>{{ ordenVisual === 'jornada' ? 'Jornadas' : 'Fechas' }} por página:</label>
           <select [(ngModel)]="jornadasPerPage" (ngModelChange)="onJornadasPerPageChange()" class="page-size-select">
             <option [ngValue]="2">2</option>
             <option [ngValue]="3">3</option>
@@ -375,17 +401,18 @@
         </div>
         <div class="form-item form-item-full">
           <label>Sanción administrativa</label>
+          <small class="nota-puntos-anulados">Esta opción deja al sancionado con 0 puntos y adjudica 3 al rival. Para retirar puntos sin dárselos al rival, usa la opción siguiente.</small>
           <div class="sancion-group">
             <label class="sancion-option">
-              <input type="radio" [(ngModel)]="resultadoForm.sancionado" value="ninguno" />
+              <input type="radio" [(ngModel)]="resultadoForm.sancionado" (ngModelChange)="cambiarSancionAdministrativa($event)" value="ninguno" />
               Ninguna
             </label>
             <label class="sancion-option sancion-local">
-              <input type="radio" [(ngModel)]="resultadoForm.sancionado" value="local" />
+              <input type="radio" [(ngModel)]="resultadoForm.sancionado" (ngModelChange)="cambiarSancionAdministrativa($event)" value="local" />
               Sancionar al local
             </label>
             <label class="sancion-option sancion-visitante">
-              <input type="radio" [(ngModel)]="resultadoForm.sancionado" value="visitante" />
+              <input type="radio" [(ngModel)]="resultadoForm.sancionado" (ngModelChange)="cambiarSancionAdministrativa($event)" value="visitante" />
               Sancionar al visitante
             </label>
           </div>
@@ -402,6 +429,25 @@
         </div>
 
         <!-- ─── Autores de goles (opcional) ─────────────────────────── -->
+        <div class="form-item form-item-full">
+          <label>Puntos del partido no adjudicados</label>
+          <small class="nota-puntos-anulados">Conserva el marcador, los goles y la victoria/empate/derrota. Anula los puntos normales de este encuentro sin transferirlos al rival. Los puntos extra, si existen, se mantienen.</small>
+          <div class="sancion-group">
+            <label class="sancion-option"><input type="radio" [(ngModel)]="resultadoForm.puntosAnulados" (ngModelChange)="cambiarPuntosAnulados($event)" value="ninguno" /> Ninguno</label>
+            <label class="sancion-option sancion-local"><input type="radio" [(ngModel)]="resultadoForm.puntosAnulados" (ngModelChange)="cambiarPuntosAnulados($event)" value="local" /> Local</label>
+            <label class="sancion-option sancion-visitante"><input type="radio" [(ngModel)]="resultadoForm.puntosAnulados" (ngModelChange)="cambiarPuntosAnulados($event)" value="visitante" /> Visitante</label>
+            <label class="sancion-option sancion-ambos"><input type="radio" [(ngModel)]="resultadoForm.puntosAnulados" (ngModelChange)="cambiarPuntosAnulados($event)" value="ambos" /> Ambos</label>
+          </div>
+        </div>
+        <div class="form-item form-item-full" *ngIf="resultadoForm.puntosAnulados !== 'ninguno'">
+          <label>Motivo de la resolución *</label>
+          <textarea [(ngModel)]="resultadoForm.motivoAnulacionPuntos" rows="2" maxlength="500" class="form-input" placeholder="Describe por qué no se adjudican los puntos"></textarea>
+        </div>
+        <div class="form-item form-item-full" *ngIf="resultadoForm.puntosAnulados !== 'ninguno'">
+          <label>Referencia o acta de la resolución (opcional)</label>
+          <input type="text" [(ngModel)]="resultadoForm.referenciaResolucionPuntos" maxlength="150" class="form-input" placeholder="Ej.: Acta de sesión 12/2026" />
+        </div>
+
         <div class="form-item form-item-full">
           <div class="autores-header">
             <label>⚽ Autores de goles <span class="optional-tag">(opcional)</span></label>

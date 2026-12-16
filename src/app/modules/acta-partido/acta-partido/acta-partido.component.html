@@ -25,12 +25,12 @@
           <span *ngIf="partido.horaPartido">&nbsp;{{ partido.horaPartido }}</span>
           <span *ngIf="partido.cancha">&nbsp;— {{ partido.cancha }}</span>
         </p>
-        <span class="plantilla-estado" [class.guardada]="plantillaGuardada" [class.pendiente]="!plantillaGuardada">
-          {{ plantillaGuardada ? '✓ Plantilla guardada' : '○ Plantilla pendiente de guardar' }}
+        <span class="plantilla-estado" [class.guardada]="plantillaGuardada" [class.pendiente]="!plantillaGuardada && (!partido?.noPresentacion || partido.noPresentacion === 'ninguno')">
+          {{ partido?.noPresentacion && partido.noPresentacion !== 'ninguno' ? 'No requiere planilla' : plantillaGuardada ? '✓ Plantilla guardada' : '○ Plantilla pendiente de guardar' }}
         </span>
-        <span *ngIf="planillaEstaBloqueada" class="plantilla-bloqueada">🔒 Planilla cerrada por partido jugado</span>
+        <span *ngIf="planillaEstaBloqueada" class="plantilla-bloqueada">🔒 {{ partido?.noPresentacion && partido.noPresentacion !== 'ninguno' ? 'Sin partido disputado' : 'Planilla cerrada por partido jugado' }}</span>
         <button
-          *ngIf="!soloLectura && planillaEstaBloqueada"
+          *ngIf="!soloLectura && planillaEstaBloqueada && (!partido?.noPresentacion || partido.noPresentacion === 'ninguno')"
           class="btn-candado-planilla desbloquear"
           (click)="desbloquearCorreccionPlanilla()"
           title="Desbloquear temporalmente la corrección de la plantilla"
@@ -44,6 +44,7 @@
           aria-label="Bloquear plantilla"
         >🔒</button>
       </div>
+      <a *ngIf="!soloLectura" class="btn-imprimir-acta" [routerLink]="['/vocalias', partidoId]" [queryParams]="parametrosRetorno" title="Abrir la captura y el historial de la vocalía en vivo">🎙️ Vocalía en vivo</a>
       <a
         *ngIf="puedeImprimirActa"
         class="btn-imprimir-acta"
@@ -56,6 +57,9 @@
     </div>
 
     <!-- ── TABS ───────────────────────────────────────────────────────────── -->
+    <div *ngIf="partido?.noPresentacion && partido.noPresentacion !== 'ninguno'" class="alert alert-info">
+      Resultado administrativo por no presentación: {{ partido.noPresentacion === 'ambos' ? 'ambos equipos (0–0, sin puntos)' : partido.noPresentacion === 'local' ? 'equipo local (0–3)' : 'equipo visitante (3–0)' }}. No hubo partido disputado ni planilla de participación.
+    </div>
     <div class="tab-bar">
       <button class="tab-btn" [class.activa]="tabActiva === 'planilla'" (click)="tabActiva = 'planilla'">
         📋 Planilla
@@ -164,7 +168,7 @@
 
         <div
           class="correccion-planilla"
-          *ngIf="!soloLectura && partido?.estado === 'jugado' && plantillaCorreccionDesbloqueada"
+          *ngIf="!soloLectura && partido?.estado === 'jugado' && plantillaCorreccionDesbloqueada && (!partido?.noPresentacion || partido.noPresentacion === 'ninguno')"
         >
           <label for="motivoCorreccion">Motivo de la corrección *</label>
           <textarea

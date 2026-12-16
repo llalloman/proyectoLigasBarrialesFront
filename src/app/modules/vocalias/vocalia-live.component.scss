@@ -1,0 +1,110 @@
+:host { display: block; width: 100%; min-width: 0; background: #f5f7fa; }
+
+.pagina {
+  width: min(100%, 1360px);
+  margin: 0 auto;
+  padding: 24px 32px 48px;
+  color: #2c3e50;
+}
+
+.volver { display: flex; gap: 12px; margin-bottom: 18px; font-size: .9rem; }
+.volver a { color: #3278ad; text-decoration: none; font-weight: 600; }
+.volver a:hover { text-decoration: underline; }
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 30px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  background: #183754;
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(20, 45, 70, .12);
+}
+.partido-info { min-width: 0; }
+.cabecera small { font-size: .82rem; color: #c9dbed; }
+.cabecera h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 9px 0; font-size: clamp(1.3rem, 2vw, 1.9rem); line-height: 1.25; }
+.cabecera .nombre-equipo { overflow-wrap: anywhere; }
+.cabecera .marcador { color: #ffda69; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cabecera p { margin: 0; color: #d7e6f5; font-size: .88rem; }
+.reloj { flex: 0 0 180px; padding-left: 22px; border-left: 1px solid rgba(255,255,255,.22); text-align: center; }
+.reloj strong { display: block; margin: 2px 0; font-size: 2.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.reloj small { display: block; }
+
+.panel {
+  padding: 22px 26px;
+  margin-bottom: 18px;
+  border: 1px solid #d9e1e9;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(24, 55, 84, .04);
+}
+.panel h2 { margin: 0 0 8px; font-size: 1.18rem; color: #263b50; }
+.panel h3 { margin: 0; font-size: 1rem; color: #263b50; }
+.panel p { margin: 0 0 16px; color: #627487; font-size: .9rem; line-height: 1.45; }
+.resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; font-size: .89rem; }
+.resumen > div { padding: 11px 14px; border-radius: 7px; background: #f4f7fa; overflow-wrap: anywhere; }
+.resumen strong { display: block; margin-bottom: 4px; color: #31516e; }
+
+.fila { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; margin: 14px 0; }
+label { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 8px 0; font-size: .88rem; font-weight: 600; color: #344b60; }
+.fila > label { flex: 1 1 220px; margin: 0; }
+input, select, textarea { width: 100%; min-height: 39px; padding: 8px 11px; border: 1px solid #becbd8; border-radius: 6px; background: #fff; color: #263b50; font: inherit; font-weight: 400; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid #3498db; outline-offset: 2px; }
+input[type=checkbox] { width: 17px; min-height: 17px; height: 17px; flex: 0 0 17px; margin: 0; accent-color: #3498db; }
+label:has(> input[type=checkbox]) { flex-direction: row; align-items: center; }
+
+button { min-height: 38px; padding: 9px 16px; margin: 8px 8px 0 0; border: 1px solid #d6e0e8; border-radius: 7px; background: #ecf0f1; color: #2c3e50; font: inherit; font-size: .89rem; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+button:hover:not(:disabled) { background: #dfe6e9; }
+button.primario { border-color: #3498db; background: #3498db; color: #fff; }
+button.primario:hover:not(:disabled) { background: #2980b9; border-color: #2980b9; }
+button.peligro { border-color: #f4c7c5; background: #fff6f5; color: #c0392b; }
+button.peligro:hover:not(:disabled) { background: #fde9e7; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.acciones button { margin: 0; }
+.regla-vigente { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 15px 18px; border: 1px solid #d8e6ef; border-radius: 7px; background: #f3f8fc; font-size: .9rem; }
+.regla-vigente strong { color: #294d69; }
+.estado-regla { margin-left: auto; padding: 5px 10px; border-radius: 20px; background: #e7f4e9; color: #27633e; font-size: .78rem; font-weight: 700; }
+.enlace-boton { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 9px 16px; border: 1px solid #d6e0e8; border-radius: 7px; background: #ecf0f1; color: #2c3e50; font-size: .89rem; font-weight: 600; text-decoration: none; }
+.enlace-boton:hover { background: #dfe6e9; }
+.enlace-boton.primario { border-color: #3498db; background: #3498db; color: #fff; }
+.enlace-boton.primario:hover { background: #2980b9; }
+.permiso { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid #edf1f5; }
+.permiso button { margin: 0; }
+
+.dos-equipos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+.equipo-plantilla { min-width: 0; border: 1px solid #d8e2eb; border-radius: 8px; overflow: hidden; }
+.equipo-encabezado { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 16px; background: #eef4f9; }
+.equipo-encabezado span { flex: 0 0 auto; padding: 4px 9px; border-radius: 12px; background: #dcebf7; color: #245a80; font-size: .78rem; font-weight: 700; }
+.buscar-jugador { display: block; width: calc(100% - 28px); margin: 12px 14px; }
+.lista-jugadores { max-height: 340px; overflow-y: auto; padding: 0 14px 10px; scrollbar-gutter: stable; }
+.jugador { display: flex; flex-direction: row; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 9px 3px; border-bottom: 1px solid #e8edf3; font-size: .86rem; font-weight: 400; cursor: pointer; }
+.jugador:last-child { border-bottom: 0; }
+.jugador .dorsal { min-width: 36px; font-weight: 700; color: #315e85; }
+.jugador small { margin-left: auto; color: #b42318; }
+.sin-jugadores { padding: 12px 2px; }
+.declaracion-ausencia { margin-top: 22px; padding: 17px; border: 1px solid #f1d2af; border-radius: 8px; background: #fffaf3; }
+.declaracion-ausencia p { margin: 8px 0; }
+
+.eventos { margin: 10px 0 0; padding-left: 24px; }
+.eventos li { padding: 10px 4px; border-bottom: 1px solid #e8edf3; line-height: 1.45; }
+.eventos small { display: block; margin-top: 4px; color: #657589; }
+.eventos .anulado { opacity: .6; text-decoration: line-through; }
+.alerta { padding: 12px 16px; margin: 0 0 14px; border-radius: 7px; line-height: 1.45; }
+.error { background: #fff0ee; color: #a32318; }
+.exito { background: #e8f7ef; color: #13643a; }
+.pendiente { background: #fff5db; color: #604800; }
+
+@media (max-width: 900px) { .resumen { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .pagina { padding: 18px 14px 36px; }
+  .cabecera { display: block; padding: 20px; }
+  .reloj { margin-top: 18px; padding: 15px 0 0; border-left: 0; border-top: 1px solid rgba(255,255,255,.22); text-align: left; }
+  .dos-equipos { grid-template-columns: 1fr; }
+  .panel { padding: 18px 16px; }
+  .fila > label { flex-basis: 100%; }
+  .acciones button { flex: 1 1 100%; }
+}

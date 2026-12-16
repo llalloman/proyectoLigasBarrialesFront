@@ -19,6 +19,7 @@
       </label>
     </div>
     <p *ngIf="cargando" class="publico-mensaje">Cargando clasificación...</p>
+    <p *ngIf="!cargando && hayProvisional" class="publico-mensaje">Tabla provisional: incluye partidos en vivo. Se actualiza aproximadamente cada 20 segundos; será oficial tras cerrar las vocalías.</p>
     <p *ngIf="error" class="publico-error">{{ error }}</p>
     <p *ngIf="!cargando && !error && !tabla.length && !tablasGrupos.length" class="publico-mensaje">Aún no existen equipos para esta categoría y etapa.</p>
 

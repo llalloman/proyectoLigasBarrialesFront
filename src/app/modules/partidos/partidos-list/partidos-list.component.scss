@@ -5,7 +5,8 @@
 }
 
 .filtros-rapidos { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.25rem; }
-.export-actions { display:flex; gap:.6rem; align-items:center; margin-bottom:1rem; padding:.8rem; background:#f8fafc; border:1px solid #dbe5ef; }.export-actions span{margin-right:auto;font-weight:600;color:#475569}.export-actions button{padding:.45rem .8rem;border:1px solid #cbd5e1;background:#fff;border-radius:5px;cursor:pointer}
+.export-actions { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-bottom:1rem; padding:.8rem; background:#f8fafc; border:1px solid #dbe5ef; }.export-actions span{margin-right:auto;font-weight:600;color:#475569}.export-actions button{padding:.45rem .8rem;border:1px solid #cbd5e1;background:#fff;border-radius:5px;cursor:pointer}
+.partido-contexto { color: #475569; font-size: .75rem; margin: .2rem 0; }
 .filtros-rapidos button { background: #fff; border: 1px solid #cbd5e1; border-radius: 20px; padding: 0.45rem 0.85rem; color: #475569; cursor: pointer; }
 .filtros-rapidos button.active { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 600; }
 
@@ -339,6 +340,7 @@
 .partido-cancha { font-size: 0.82rem; color: #7f8c8d; text-align: center; }
 .partido-bonus  { font-size: 0.82rem; color: #f39c12; text-align: center; }
 .partido-sancion { font-size: 0.82rem; color: #e74c3c; text-align: center; margin-top: 0.2rem; }
+.detalle-anulacion-puntos { display: block; color: #8a5100; overflow-wrap: anywhere; }
 
 .alerta-planilla-pendiente {
   display: flex;
@@ -524,7 +526,10 @@
 
   &.sancion-local:has(input:checked) { border-color: #e74c3c; background: #fdf2f2; color: #922b21; }
   &.sancion-visitante:has(input:checked) { border-color: #e67e22; background: #fef5ec; color: #873600; }
+  &.sancion-ambos:has(input:checked) { border-color: #9b59b6; background: #f6effa; color: #6c3483; }
 }
+
+.nota-puntos-anulados { display: block; margin-top: 0.35rem; color: #607286; line-height: 1.4; }
 
 .resultado-expulsion-option {
   display: flex;

@@ -22,6 +22,7 @@ export interface CategoriaPublica { id: number; nombre: string; orden: number; }
 export interface FilaPosicionPublica {
   posicion: number; equipoId: number; equipoNombre: string; equipoImagen?: string | null;
   pj: number; pg: number; pe: number; pp: number; gf: number; gc: number; dg: number; puntos: number; puntosBonificacion: number; puntosDescuento: number; tieneSancion: boolean;
+  provisional?: boolean;
 }
 export interface GrupoEtapaPublica { id: number; nombre: string; orden: number; }
 export interface EtapaPublica {
@@ -35,11 +36,12 @@ export interface EtapaPublica {
 export interface PartidoPublico {
   id: number; jornada: number; fechaPartido?: string | null; horaPartido?: string | null; cancha?: string | null;
   estado: 'programado' | 'en_juego' | 'jugado' | 'suspendido'; golesLocal?: number | null; golesVisitante?: number | null;
+  enVivo?: boolean;
   equipoLocal: { id: number; nombre: string; imagen?: string | null } | null;
   equipoVisitante: { id: number; nombre: string; imagen?: string | null } | null;
 }
 export interface PartidoDestacadoPublico extends PartidoPublico { categoriaNombre: string; campeonatoNombre: string; }
-export interface GoleadorPublico { posicion: number; jugadorNombre: string; jugadorImagen?: string | null; numeroCancha?: number | null; equipoNombre: string; equipoImagen?: string | null; total: number; }
+export interface GoleadorPublico { posicion: number; jugadorNombre: string; jugadorImagen?: string | null; numeroCancha?: number | null; equipoNombre: string; equipoImagen?: string | null; total: number; provisional?: boolean; }
 export interface SancionPublica {
   id: number; destino: 'jugador' | 'equipo' | 'barra' | 'directivo'; sancionado: string;
   jugadorImagen?: string | null;

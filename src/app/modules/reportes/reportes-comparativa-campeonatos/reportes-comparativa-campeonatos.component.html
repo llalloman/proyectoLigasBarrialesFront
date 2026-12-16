@@ -1,0 +1,154 @@
+<div class="page-container">
+  <header class="page-header">
+    <h1>Sistema de Ligas Barriales</h1>
+    <div class="user-info" *ngIf="user$ | async as user">
+      <span>{{ user.nombre }}</span><span class="user-role">({{ user.rol.nombre }})</span>
+      <button class="btn-logout" (click)="logout()">Cerrar Sesión</button>
+    </div>
+  </header>
+  <app-main-nav></app-main-nav>
+
+  <div class="module-header">
+    <div><h2>Comparativa entre campeonatos</h2><p>Rendimiento deportivo de dos temporadas de la misma liga. Solo lectura.</p></div>
+    <div class="export-actions" *ngIf="comparativa">
+      <button class="btn btn-outline" type="button" (click)="descargarPdf()" [disabled]="exportando">PDF</button>
+      <button class="btn btn-outline" type="button" (click)="descargarExcel()" [disabled]="exportando">Excel</button>
+    </div>
+  </div>
+
+  <main class="content">
+    <nav class="report-tabs">
+      <a routerLink="/reportes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Campeonato</a>
+      <a routerLink="/reportes/comparativa" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Comparar etapas</a>
+      <a routerLink="/reportes/comparativa-campeonatos" routerLinkActive="active">Comparar campeonatos</a>
+      <a routerLink="/reportes/tendencias" routerLinkActive="active">Tendencias</a>
+      <a routerLink="/reportes/equipos" routerLinkActive="active">Equipos</a>
+      <a routerLink="/reportes/jugadores" routerLinkActive="active">Jugadores</a>
+    </nav>
+
+    <section class="filters-card">
+      <div class="filters-grid championship-filters">
+        <div class="filter-item"><label for="compararLiga">Liga</label>
+          <select id="compararLiga" [(ngModel)]="ligaId" (change)="onLigaChange()" [disabled]="!esMaster">
+            <option [ngValue]="null">Seleccionar liga</option>
+            <option *ngFor="let liga of ligas" [ngValue]="liga.id">{{ liga.nombre }}</option>
+          </select>
+        </div>
+        <div class="filter-item"><label for="compararCampeonatoA">Campeonato A *</label>
+          <select id="compararCampeonatoA" [(ngModel)]="campeonatoAId" (change)="onCampeonatoChange('A')" [disabled]="!ligaId">
+            <option [ngValue]="null">Seleccionar campeonato</option>
+            <option *ngFor="let campeonato of campeonatos" [ngValue]="campeonato.id" [disabled]="campeonato.id === campeonatoBId">{{ campeonato.nombre }}{{ !campeonato.activo ? ' · Histórico' : '' }}</option>
+          </select>
+        </div>
+        <div class="filter-item"><label for="compararCategoriaA">Categoría A</label>
+          <select id="compararCategoriaA" [(ngModel)]="categoriaAId" (change)="onCategoriaChange()" [disabled]="!campeonatoAId">
+            <option [ngValue]="null">Todas las categorías</option>
+            <option *ngFor="let categoria of categoriasA" [ngValue]="categoria.id">{{ categoria.nombre }}</option>
+          </select>
+        </div>
+        <div class="filter-item"><label for="compararCampeonatoB">Campeonato B *</label>
+          <select id="compararCampeonatoB" [(ngModel)]="campeonatoBId" (change)="onCampeonatoChange('B')" [disabled]="!ligaId">
+            <option [ngValue]="null">Seleccionar campeonato</option>
+            <option *ngFor="let campeonato of campeonatos" [ngValue]="campeonato.id" [disabled]="campeonato.id === campeonatoAId">{{ campeonato.nombre }}{{ !campeonato.activo ? ' · Histórico' : '' }}</option>
+          </select>
+        </div>
+        <div class="filter-item"><label for="compararCategoriaB">Categoría B</label>
+          <select id="compararCategoriaB" [(ngModel)]="categoriaBId" (change)="onCategoriaChange()" [disabled]="!campeonatoBId">
+            <option [ngValue]="null">Todas las categorías</option>
+            <option *ngFor="let categoria of categoriasB" [ngValue]="categoria.id">{{ categoria.nombre }}</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" type="button" (click)="consultar()" [disabled]="!puedeConsultar">{{ loading ? 'Comparando...' : 'Comparar' }}</button>
+    </section>
+
+    <p class="hint" *ngIf="ligaId && campeonatos.length < 2">Se necesitan dos campeonatos de esta liga para comparar. Los finalizados pueden consultarse aunque estén inactivos; los cancelados no se incluyen.</p>
+    <p class="hint" *ngIf="campeonatoAId && campeonatoAId === campeonatoBId">Selecciona campeonatos diferentes.</p>
+    <div class="alert alert-error" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="loading" *ngIf="loading"><span class="spinner"></span> Calculando comparativa...</div>
+
+    <ng-container *ngIf="comparativa as datos">
+      <section class="report-context">
+        <div><strong>{{ datos.campeonatoA.contexto.ligaNombre }}</strong>
+          <span>{{ datos.campeonatoA.contexto.campeonatoNombre }} ({{ datos.campeonatoA.contexto.categoriaNombre }}) frente a {{ datos.campeonatoB.contexto.campeonatoNombre }} ({{ datos.campeonatoB.contexto.categoriaNombre }})</span>
+        </div>
+        <span class="read-only">Solo lectura</span>
+      </section>
+      <div class="notice" *ngIf="campeonatoIncompleto">Uno o ambos campeonatos tienen partidos pendientes; los promedios y diferencias todavía pueden cambiar.</div>
+      <div class="notice neutral">Las categorías se eligen de forma independiente. Los equipos se identifican por su registro, incluso si cambiaron de categoría. No se comparan habilitaciones ni sanciones activas: muestran el estado actual. Esta vista no sustituye la tabla oficial ni incorpora puntos favorables.</div>
+
+      <section class="stage-grid">
+        <article class="card stage-card" *ngFor="let campeonato of [datos.campeonatoA, datos.campeonatoB]; let i = index">
+          <h3>{{ i === 0 ? 'Campeonato A' : 'Campeonato B' }}: {{ campeonato.contexto.campeonatoNombre }}</h3>
+          <p class="comparison-category">{{ campeonato.contexto.categoriaNombre }}</p>
+          <div class="stage-stats">
+            <div><span>Partidos jugados</span><strong>{{ campeonato.resumen.partidosJugados }} / {{ campeonato.resumen.totalPartidos }}</strong></div>
+            <div><span>Pendientes</span><strong>{{ campeonato.resumen.partidosPendientes }}</strong></div>
+            <div><span>Goles</span><strong>{{ campeonato.resumen.totalGoles }}</strong></div>
+            <div><span>Goles por partido</span><strong>{{ campeonato.resumen.partidosJugados ? (campeonato.resumen.promedioGoles | number:'1.2-2') : '—' }}</strong></div>
+            <div><span>Avance</span><strong>{{ campeonato.resumen.porcentajeAvance | number:'1.2-2' }}%</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card difference-card">
+        <h3>Cambio de B respecto de A</h3>
+        <div class="difference-stats"><div><span>Goles por partido</span>
+          <strong *ngIf="datos.campeonatoA.resumen.partidosJugados && datos.campeonatoB.resumen.partidosJugados; else sinComparacion">
+            {{ datos.campeonatoB.resumen.promedioGoles - datos.campeonatoA.resumen.promedioGoles > 0 ? '+' : '' }}{{ datos.campeonatoB.resumen.promedioGoles - datos.campeonatoA.resumen.promedioGoles | number:'1.2-2' }}
+          </strong>
+        </div></div>
+        <small class="change-hint">Los totales se muestran como contexto; una temporada con más partidos no se considera mejor solo por acumular más goles.</small>
+      </section>
+
+      <section class="team-results">
+        <h3>Rendimiento por equipo</h3>
+        <p class="team-intro">Se comparan equipos por ID. Los promedios permiten contrastar campeonatos con distinta cantidad de partidos; los totales están en «Ver detalle».</p>
+        <div class="empty" *ngIf="!datos.equipos.length">No hay equipos con partidos en los campeonatos y categorías seleccionados.</div>
+        <article class="team-comparison-card" *ngFor="let equipo of datos.equipos">
+          <div class="team-comparison-header"><h4>{{ equipo.equipoNombre }}</h4>
+            <button type="button" class="detail-toggle" (click)="alternarDetalle(equipo.equipoId)" [attr.aria-expanded]="equiposExpandidos.has(equipo.equipoId)" [attr.aria-controls]="'detalle-campeonato-equipo-' + equipo.equipoId">{{ equiposExpandidos.has(equipo.equipoId) ? 'Ocultar detalle' : 'Ver detalle' }}</button>
+          </div>
+          <div class="team-comparison-grid">
+            <div class="comparison-stage"><h5>{{ datos.campeonatoA.contexto.campeonatoNombre }}</h5>
+              <ng-container *ngIf="equipo.etapaA as a; else noParticipo"><div class="primary-metrics">
+                <div><span>Partidos jugados</span><strong>{{ a.pj }}</strong></div>
+                <div><span>Victorias</span><strong>{{ equipo.victoriasPorcentajeA === null ? '—' : (equipo.victoriasPorcentajeA | number:'1.2-2') + '%' }}</strong></div>
+                <div><span>Goles a favor / partido</span><strong>{{ equipo.golesPorPartidoA === null ? '—' : (equipo.golesPorPartidoA | number:'1.2-2') }}</strong></div>
+                <div><span>Goles en contra / partido</span><strong>{{ equipo.golesContraPorPartidoA === null ? '—' : (equipo.golesContraPorPartidoA | number:'1.2-2') }}</strong></div>
+              </div><small class="stage-empty" *ngIf="a.pj === 0">Programado, pero aún no jugó.</small></ng-container>
+            </div>
+            <div class="comparison-stage"><h5>{{ datos.campeonatoB.contexto.campeonatoNombre }}</h5>
+              <ng-container *ngIf="equipo.etapaB as b; else noParticipo"><div class="primary-metrics">
+                <div><span>Partidos jugados</span><strong>{{ b.pj }}</strong></div>
+                <div><span>Victorias</span><strong>{{ equipo.victoriasPorcentajeB === null ? '—' : (equipo.victoriasPorcentajeB | number:'1.2-2') + '%' }}</strong></div>
+                <div><span>Goles a favor / partido</span><strong>{{ equipo.golesPorPartidoB === null ? '—' : (equipo.golesPorPartidoB | number:'1.2-2') }}</strong></div>
+                <div><span>Goles en contra / partido</span><strong>{{ equipo.golesContraPorPartidoB === null ? '—' : (equipo.golesContraPorPartidoB | number:'1.2-2') }}</strong></div>
+              </div><small class="stage-empty" *ngIf="b.pj === 0">Programado, pero aún no jugó.</small></ng-container>
+            </div>
+            <div class="comparison-change"><h5>Cambio de B respecto de A</h5>
+              <ng-container *ngIf="equipo.diferenciaVictoriasPorcentaje !== null && equipo.diferenciaGolesPorPartido !== null && equipo.diferenciaGolesContraPorPartido !== null; else sinComparacion">
+                <div class="change-metric" [ngClass]="claseCambio(equipo.diferenciaVictoriasPorcentaje)"><span>Victorias</span><strong>{{ equipo.diferenciaVictoriasPorcentaje > 0 ? '+' : '' }}{{ equipo.diferenciaVictoriasPorcentaje | number:'1.2-2' }} puntos porcentuales</strong></div>
+                <div class="change-metric" [ngClass]="claseCambio(equipo.diferenciaGolesPorPartido)"><span>Goles a favor / partido</span><strong>{{ equipo.diferenciaGolesPorPartido > 0 ? '+' : '' }}{{ equipo.diferenciaGolesPorPartido | number:'1.2-2' }}</strong></div>
+                <div class="change-metric" [ngClass]="claseCambio(equipo.diferenciaGolesContraPorPartido, true)"><span>Goles en contra / partido</span><strong>{{ equipo.diferenciaGolesContraPorPartido > 0 ? '+' : '' }}{{ equipo.diferenciaGolesContraPorPartido | number:'1.2-2' }}</strong></div>
+                <small class="change-hint">En goles recibidos, una disminución es una mejora.</small>
+              </ng-container>
+            </div>
+          </div>
+          <div class="team-detail" *ngIf="equiposExpandidos.has(equipo.equipoId)" [id]="'detalle-campeonato-equipo-' + equipo.equipoId">
+            <div *ngFor="let registro of [equipo.etapaA, equipo.etapaB]; let i = index">
+              <h5>{{ i === 0 ? datos.campeonatoA.contexto.campeonatoNombre : datos.campeonatoB.contexto.campeonatoNombre }}</h5>
+              <ng-container *ngIf="registro; else noParticipo">
+                <span>Ganados: <strong>{{ registro.pg }}</strong></span><span>Empatados: <strong>{{ registro.pe }}</strong></span><span>Perdidos: <strong>{{ registro.pp }}</strong></span>
+                <span>Goles a favor: <strong>{{ registro.gf }}</strong></span><span>Goles en contra: <strong>{{ registro.gc }}</strong></span><span>Diferencia: <strong>{{ registro.dg }}</strong></span>
+              </ng-container>
+            </div>
+          </div>
+        </article>
+      </section>
+    </ng-container>
+    <ng-template #noParticipo><span class="not-participating">No participó</span></ng-template>
+    <ng-template #sinComparacion><span class="not-participating">No comparable aún</span></ng-template>
+    <section class="empty initial" *ngIf="!comparativa && !loading && !errorMessage">Selecciona dos campeonatos de la misma liga para consultar la comparativa.</section>
+  </main>
+</div>

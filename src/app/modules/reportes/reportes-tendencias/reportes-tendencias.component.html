@@ -1,0 +1,124 @@
+<div class="page-container">
+  <header class="page-header">
+    <h1>Sistema de Ligas Barriales</h1>
+    <div class="user-info" *ngIf="user$ | async as user">
+      <span>{{ user.nombre }}</span><span class="user-role">({{ user.rol.nombre }})</span>
+      <button class="btn-logout" (click)="logout()">Cerrar Sesión</button>
+    </div>
+  </header>
+  <app-main-nav></app-main-nav>
+
+  <div class="module-header">
+    <div><h2>Tendencias por jornada</h2><p>Evolución de goles y rendimiento dentro de una etapa. Solo lectura.</p></div>
+    <div class="export-actions" *ngIf="reporte?.contexto?.etapa && !loading">
+      <button type="button" class="btn btn-outline" (click)="descargarPdf()" [disabled]="exportando">PDF</button>
+      <button type="button" class="btn btn-outline" (click)="descargarExcel()" [disabled]="exportando">Excel</button>
+    </div>
+  </div>
+
+  <main class="content">
+    <nav class="report-tabs">
+      <a routerLink="/reportes" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Campeonato</a>
+      <a routerLink="/reportes/comparativa" routerLinkActive="active">Comparar etapas</a>
+      <a routerLink="/reportes/comparativa-campeonatos" routerLinkActive="active">Comparar campeonatos</a>
+      <a routerLink="/reportes/tendencias" routerLinkActive="active">Tendencias</a>
+      <a routerLink="/reportes/equipos" routerLinkActive="active">Equipos</a>
+      <a routerLink="/reportes/jugadores" routerLinkActive="active">Jugadores</a>
+    </nav>
+
+    <section class="filters-card">
+      <div class="filters-grid trends-filters">
+        <div class="filter-item"><label for="tendenciaLiga">Liga</label>
+          <select id="tendenciaLiga" [(ngModel)]="ligaId" (change)="onLigaChange()" [disabled]="!esMaster">
+            <option [ngValue]="null">Seleccionar liga</option>
+            <option *ngFor="let liga of ligas" [ngValue]="liga.id">{{ liga.nombre }}</option>
+          </select>
+        </div>
+        <div class="filter-item"><label for="tendenciaCampeonato">Campeonato *</label>
+          <select id="tendenciaCampeonato" [(ngModel)]="campeonatoId" (change)="onCampeonatoChange()" [disabled]="!ligaId">
+            <option [ngValue]="null">Seleccionar campeonato</option>
+            <option *ngFor="let campeonato of campeonatos" [ngValue]="campeonato.id">{{ campeonato.nombre }}</option>
+          </select>
+        </div>
+        <div class="filter-item"><label for="tendenciaCategoria">Categoría</label>
+          <select id="tendenciaCategoria" [(ngModel)]="categoriaId" (change)="onCategoriaChange()" [disabled]="!campeonatoId">
+            <option [ngValue]="null">Todas las categorías</option>
+            <option *ngFor="let categoria of categorias" [ngValue]="categoria.id">{{ categoria.nombre }}</option>
+          </select>
+        </div>
+        <div class="filter-item"><label for="tendenciaEtapa">Etapa *</label>
+          <select id="tendenciaEtapa" [(ngModel)]="etapa" (change)="onEtapaChange()" [disabled]="!campeonatoId || loading">
+            <option value="">Seleccionar etapa</option>
+            <option *ngFor="let opcion of etapas" [value]="opcion">{{ nombreEtapa(opcion) }}</option>
+          </select>
+        </div>
+        <div class="filter-item"><label for="tendenciaEquipo">Equipo</label>
+          <app-searchable-select id="tendenciaEquipo" [(ngModel)]="equipoId" (ngModelChange)="consultar()"
+            [options]="opcionesEquipos" [disabled]="!etapa || !equipos.length"
+            placeholder="Todos los equipos" searchPlaceholder="Buscar equipo por nombre..."
+            emptyText="No se encontraron equipos en esta etapa."></app-searchable-select>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" (click)="consultar()" [disabled]="!campeonatoId || loading">Actualizar</button>
+    </section>
+
+    <div class="alert alert-error" *ngIf="errorMessage">{{ errorMessage }}</div>
+    <div class="loading" *ngIf="loading"><span class="spinner"></span> Calculando tendencias...</div>
+    <section class="empty initial" *ngIf="!loading && !etapa && campeonatoId">Selecciona una etapa para ver su evolución por jornada.</section>
+    <section class="empty initial" *ngIf="!loading && !campeonatoId">Selecciona un campeonato para comenzar.</section>
+
+    <ng-container *ngIf="!loading && reporte as data">
+      <ng-container *ngIf="data.contexto.etapa">
+        <section class="report-context">
+          <div><strong>{{ data.contexto.campeonatoNombre }}</strong>
+            <span>{{ data.contexto.categoriaNombre }} · {{ nombreEtapa(data.contexto.etapa) }} · {{ data.contexto.equipoNombre || 'Todos los equipos' }}</span>
+          </div>
+          <span class="read-only">Solo lectura</span>
+        </section>
+        <p class="trend-note">Se agrupa por número de jornada del fixture, no por fecha calendario. Los partidos pendientes no entran en los promedios ni en el porcentaje de victorias.</p>
+        <div class="empty" *ngIf="!data.jornadas.length">No existen partidos en esta etapa con los filtros seleccionados.</div>
+
+        <ng-container *ngIf="data.jornadas.length">
+          <section class="trend-summary">
+            <article><span>Partidos jugados</span><strong>{{ resumen.jugados }}</strong></article>
+            <article><span>Pendientes</span><strong>{{ resumen.pendientes }}</strong></article>
+            <article *ngIf="!esEquipo"><span>Goles</span><strong>{{ resumen.goles }}</strong></article>
+            <article *ngIf="!esEquipo"><span>Goles por partido</span><strong>{{ resumen.promedioGoles === null ? '—' : (resumen.promedioGoles | number:'1.2-2') }}</strong></article>
+            <article *ngIf="esEquipo"><span>Victorias</span><strong>{{ resumen.victoriasPorcentaje === null ? '—' : (resumen.victoriasPorcentaje | number:'1.2-2') + '%' }}</strong></article>
+            <article *ngIf="esEquipo"><span>Goles a favor / en contra</span><strong>{{ resumen.gf }} / {{ resumen.gc }}</strong></article>
+          </section>
+
+          <section class="card trend-chart">
+            <h3>{{ esEquipo ? 'Goles del equipo por jornada' : 'Promedio de goles por jornada' }}</h3>
+            <p>{{ esEquipo ? 'Barras de goles a favor y en contra; el porcentaje de victorias es acumulado.' : 'Promedio calculado únicamente sobre partidos jugados de cada jornada.' }}</p>
+            <div class="trend-row" *ngFor="let fila of data.jornadas">
+              <div class="trend-label"><strong>Jornada {{ fila.jornada }}</strong><small>{{ fila.jugados }} jugado(s) · {{ fila.pendientes }} pendiente(s)</small></div>
+              <div class="trend-bars" *ngIf="esEquipo">
+                <div class="trend-bar-line"><span>A favor</span><div class="bar-track"><div class="bar-fill favor" [style.width.%]="anchoBarra(fila.gf)"></div></div><strong>{{ fila.gf }}</strong></div>
+                <div class="trend-bar-line"><span>En contra</span><div class="bar-track"><div class="bar-fill contra" [style.width.%]="anchoBarra(fila.gc)"></div></div><strong>{{ fila.gc }}</strong></div>
+              </div>
+              <div class="trend-bars" *ngIf="!esEquipo">
+                <div class="trend-bar-line"><span>Goles/partido</span><div class="bar-track"><div class="bar-fill general" [style.width.%]="anchoBarra(fila.promedioGoles)"></div></div><strong>{{ fila.promedioGoles === null ? '—' : (fila.promedioGoles | number:'1.2-2') }}</strong></div>
+              </div>
+              <div class="trend-extra" *ngIf="esEquipo">Victorias acumuladas: <strong>{{ fila.victoriasAcumuladasPorcentaje === null ? '—' : (fila.victoriasAcumuladasPorcentaje | number:'1.2-2') + '%' }}</strong></div>
+            </div>
+          </section>
+
+          <section class="card trend-detail">
+            <h3>Detalle por jornada</h3>
+            <div class="table-wrapper">
+              <table *ngIf="!esEquipo">
+                <thead><tr><th>Jornada</th><th>Jugados</th><th>Pendientes</th><th>Goles</th><th>Goles/partido</th><th>Goles acumulados</th></tr></thead>
+                <tbody><tr *ngFor="let fila of data.jornadas"><td>{{ fila.jornada }}</td><td>{{ fila.jugados }}</td><td>{{ fila.pendientes }}</td><td>{{ fila.goles }}</td><td>{{ fila.promedioGoles === null ? '—' : (fila.promedioGoles | number:'1.2-2') }}</td><td>{{ fila.golesAcumulados }}</td></tr></tbody>
+              </table>
+              <table *ngIf="esEquipo">
+                <thead><tr><th>Jornada</th><th>Jugados</th><th>Pendientes</th><th>Ganados</th><th>Empatados</th><th>Perdidos</th><th>Favor</th><th>Contra</th><th>Victorias acumuladas</th></tr></thead>
+                <tbody><tr *ngFor="let fila of data.jornadas"><td>{{ fila.jornada }}</td><td>{{ fila.jugados }}</td><td>{{ fila.pendientes }}</td><td>{{ fila.pg }}</td><td>{{ fila.pe }}</td><td>{{ fila.pp }}</td><td>{{ fila.gf }}</td><td>{{ fila.gc }}</td><td>{{ fila.victoriasAcumuladasPorcentaje === null ? '—' : (fila.victoriasAcumuladasPorcentaje | number:'1.2-2') + '%' }}</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </ng-container>
+      </ng-container>
+    </ng-container>
+  </main>
+</div>

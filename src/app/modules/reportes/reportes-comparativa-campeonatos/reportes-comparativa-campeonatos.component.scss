@@ -1,0 +1,4 @@
+.championship-filters { grid-template-columns: repeat(5, minmax(150px, 1fr)); }
+.comparison-category { margin: -.45rem 0 .85rem; color: #64788a; font-size: .83rem; }
+@media (max-width: 1150px) { .championship-filters { grid-template-columns: repeat(2, minmax(170px, 1fr)); } }
+@media (max-width: 760px) { .championship-filters { grid-template-columns: 1fr; } }

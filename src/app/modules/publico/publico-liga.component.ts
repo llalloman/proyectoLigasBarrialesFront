@@ -25,6 +25,7 @@ export class PublicoLigaComponent implements OnInit, OnDestroy {
   resultados: PartidoPublico[] = [];
   partidosDestacados: PartidoDestacadoPublico[] = [];
   private desplazamientoAutomatico?: ReturnType<typeof setInterval>;
+  private refrescoVivo?: ReturnType<typeof setInterval>;
   resultadosGenerales: (PartidoPublico & { categoriaNombre: string })[] = [];
   jornadaResultados = 0;
   cargando = true;
@@ -42,6 +43,9 @@ export class PublicoLigaComponent implements OnInit, OnDestroy {
         this.liga = ligas.find(liga => liga.id === ligaId);
         if (!this.liga) { this.error = 'Liga pública no encontrada.'; this.cargando = false; return; }
         this.publicoService.listarPartidosDestacados(ligaId).subscribe({ next: partidos => { this.partidosDestacados = partidos; setTimeout(() => this.iniciarDesplazamientoAutomatico()); } });
+        this.refrescoVivo = setInterval(() => {
+          if (!document.hidden) this.actualizarDatosVivos(ligaId);
+        }, 20000);
         this.publicoService.listarCampeonatos(ligaId).subscribe({
           next: campeonatos => {
             this.campeonatos = campeonatos;
@@ -77,13 +81,80 @@ export class PublicoLigaComponent implements OnInit, OnDestroy {
   }
 
   marcador(partido: PartidoPublico): string {
-    return partido.estado === 'jugado' ? `${partido.golesLocal ?? 0} - ${partido.golesVisitante ?? 0}` : partido.estado === 'suspendido' ? 'SUSP.' : 'VS';
+    return partido.estado === 'jugado' || partido.enVivo ? `${partido.golesLocal ?? 0} - ${partido.golesVisitante ?? 0}` : partido.estado === 'suspendido' ? 'SUSP.' : 'VS';
+  }
+  marcadorDestacado(partido: PartidoDestacadoPublico): string {
+    return partido.enVivo ? `${partido.golesLocal ?? 0} - ${partido.golesVisitante ?? 0}` : 'VS';
+  }
+  get hayProvisional(): boolean {
+    return this.tabla.some(fila => fila.provisional) || this.tablasCategoria.some(grupo => grupo.tabla.some(fila => fila.provisional))
+      || this.tablasGenerales.some(categoria => categoria.tablas.some(grupo => grupo.tabla.some(fila => fila.provisional)))
+      || this.goleadores.some(goleador => goleador.provisional)
+      || this.goleadoresGenerales.some(categoria => categoria.goleadores.some(goleador => goleador.provisional));
   }
   etiquetaDestacado(partido: PartidoDestacadoPublico): string { return partido.estado === 'en_juego' ? 'EN JUEGO' : 'PRÓXIMO'; }
-  moverDestacados(direccion: number): void { this.listaDestacados?.nativeElement.scrollBy({ left: direccion * 540, behavior: 'smooth' }); }
+  moverDestacados(direccion: number): void {
+    const lista = this.listaDestacados?.nativeElement;
+    if (!lista) return;
+    lista.scrollBy({ left: direccion * this.pasoDestacados(lista) * 2, behavior: 'smooth' });
+  }
   pausarDestacados(): void { if (this.desplazamientoAutomatico) clearInterval(this.desplazamientoAutomatico); this.desplazamientoAutomatico = undefined; }
   reanudarDestacados(): void { this.iniciarDesplazamientoAutomatico(); }
-  ngOnDestroy(): void { this.pausarDestacados(); }
+  ngOnDestroy(): void { this.pausarDestacados(); if (this.refrescoVivo) clearInterval(this.refrescoVivo); }
+
+  private actualizarDatosVivos(ligaId: number): void {
+    const habiaVivos = this.partidosDestacados.some(partido => partido.enVivo);
+    this.publicoService.listarPartidosDestacados(ligaId).subscribe({
+      next: partidos => {
+        this.partidosDestacados = partidos;
+        if (habiaVivos || partidos.some(partido => partido.enVivo)) this.actualizarResumenVivo();
+      },
+    });
+  }
+
+  private actualizarResumenVivo(): void {
+    const campeonatoId = this.campeonatoSeleccionado?.id;
+    if (!campeonatoId || this.cargandoResumen) return;
+    if (this.categoriaId !== null) {
+      const categoriaId = this.categoriaId;
+      const etapa = this.etapa;
+      if (!etapa) return;
+      const tablas$ = this.tablasCategoria.some(grupo => grupo.nombre)
+        ? forkJoin(this.tablasCategoria.map(grupo => this.publicoService.listarEtapasDetalle(campeonatoId, categoriaId).pipe(
+            switchMap(etapas => {
+              const actual = etapas.find(item => item.nombre === etapa);
+              const grupoId = actual?.grupos.find(item => item.nombre === grupo.nombre)?.id;
+              return this.publicoService.consultarPosiciones(campeonatoId, categoriaId, etapa, grupoId);
+            }),
+            map(tabla => ({ nombre: grupo.nombre, tabla })),
+          )))
+        : this.publicoService.consultarPosiciones(campeonatoId, categoriaId, etapa).pipe(map(tabla => [{ nombre: '', tabla }]));
+      forkJoin({ tablas: tablas$, goleadores: this.publicoService.listarGoleadores(campeonatoId, categoriaId) }).subscribe({
+        next: datos => {
+          if (this.campeonatoSeleccionado?.id !== campeonatoId || this.categoriaId !== categoriaId || this.etapa !== etapa) return;
+          this.tablasCategoria = datos.tablas; this.tabla = datos.tablas[0]?.tabla ?? [];
+          this.goleadores = datos.goleadores.slice(0, 15);
+        },
+      });
+      return;
+    }
+    forkJoin(this.categorias.map(categoria => this.publicoService.listarEtapasDetalle(campeonatoId, categoria.id).pipe(
+      switchMap(etapas => {
+        const etapaActual = etapas.find(item => item.estado === 'actual') ?? etapas[etapas.length - 1];
+        if (!etapaActual) return of({ categoria, tablas: [] as { nombre: string; tabla: FilaPosicionPublica[] }[], goleadores: [] as GoleadorPublico[] });
+        const tablas$ = etapaActual.grupos.length
+          ? forkJoin(etapaActual.grupos.map(grupo => this.publicoService.consultarPosiciones(campeonatoId, categoria.id, etapaActual.nombre, grupo.id).pipe(map(tabla => ({ nombre: grupo.nombre, tabla })))))
+          : this.publicoService.consultarPosiciones(campeonatoId, categoria.id, etapaActual.nombre).pipe(map(tabla => [{ nombre: '', tabla }]));
+        return forkJoin({ tablas: tablas$, goleadores: this.publicoService.listarGoleadores(campeonatoId, categoria.id) }).pipe(map(datos => ({ categoria, ...datos })));
+      }),
+    ))).subscribe({
+      next: datos => {
+        if (this.campeonatoSeleccionado?.id !== campeonatoId || this.categoriaId !== null) return;
+        this.tablasGenerales = datos.map(item => ({ categoria: item.categoria, tablas: item.tablas }));
+        this.goleadoresGenerales = datos.map(item => ({ categoria: item.categoria, goleadores: item.goleadores.slice(0, 15) }));
+      },
+    });
+  }
 
   private iniciarDesplazamientoAutomatico(): void {
     this.pausarDestacados();
@@ -93,8 +164,12 @@ export class PublicoLigaComponent implements OnInit, OnDestroy {
       if (!lista) return;
       const llegoAlFinal = lista.scrollLeft + lista.clientWidth >= lista.scrollWidth - 8;
       if (llegoAlFinal) lista.scrollTo({ left: 0, behavior: 'smooth' });
-      else lista.scrollBy({ left: 262, behavior: 'smooth' });
+      else lista.scrollBy({ left: this.pasoDestacados(lista), behavior: 'smooth' });
     }, 4000);
+  }
+
+  private pasoDestacados(lista: HTMLElement): number {
+    return (lista.querySelector('article')?.getBoundingClientRect().width ?? 282) + 12;
   }
 
   cumplimiento(sancion: SancionPublica): string {

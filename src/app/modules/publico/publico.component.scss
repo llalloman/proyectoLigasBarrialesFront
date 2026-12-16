@@ -1,6 +1,40 @@
 .portal-publico { min-height: calc(100vh - 58px); background: #f4f7fb; color: #14213d; padding-bottom: 42px; }
 .franja-partidos { background: #32134d; color: #fff; padding: 14px 24px 18px; }.franja-titulo { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #d9bbff; }.franja-lista { display: flex; gap: 12px; overflow-x: auto; width: 100%; padding-bottom: 4px; }.franja-lista article { flex: 0 0 250px; display: grid; gap: 7px; padding: 11px; border-radius: 9px; background: rgba(255,255,255,.09); }.franja-lista small { color: #e5d7f3; font-size: 11px; font-weight: 700; }.franja-lista strong { justify-self: start; padding: 3px 7px; border-radius: 10px; background: #718096; font-size: 10px; }.franja-lista strong.en-juego { background: #e53935; }.franja-lista article div { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 800; }.franja-lista article img { width: 25px; height: 25px; object-fit: contain; }.franja-lista article b { color: #f8e71c; }.franja-lista em { color: #e5d7f3; font-size: 11px; font-style: normal; }
 .franja-navegacion { display: flex; align-items: center; gap: 10px; }.franja-lista { scrollbar-width: none; }.franja-lista::-webkit-scrollbar { display: none; }.flecha-franja { flex: 0 0 32px; border: 0; background: transparent; color: #f8e71c; font-size: 52px; line-height: 1; cursor: pointer; }.flecha-franja:hover { color: #fff15a; }
+.franja-lista article { flex-basis: min(282px, calc(100vw - 96px)); }
+.franja-lista article .franja-marcador {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 72px;
+}
+.franja-lista article .franja-equipo {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+.franja-lista article .franja-equipo img { width: 29px; height: 29px; flex: none; }
+.franja-lista article .franja-equipo span {
+  display: -webkit-box;
+  width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+}
+.franja-lista article .franja-resultado {
+  color: #f8e71c;
+  font-size: 18px;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
 .tabla-general-categoria + .tabla-general-categoria { margin-top: 24px; }.tabla-general-categoria h4 { margin: 0 0 9px; color: #173f63; font-size: 16px; }
 .bloque-posiciones:has(.tabla-general-categoria) { grid-column: 1 / -1; grid-row: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }.bloque-posiciones:has(.tabla-general-categoria) .bloque-titulo { grid-column: 1 / -1; margin-bottom: 0; }.bloque-posiciones:has(.tabla-general-categoria) .tabla-general-categoria + .tabla-general-categoria { margin-top: 0; } @media (max-width: 760px) { .bloque-posiciones:has(.tabla-general-categoria) { grid-template-columns: 1fr; } }
 .goleadores-generales { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }.goleadores-generales .bloque-titulo { grid-column: 1 / -1; margin-bottom: 0; }.goleadores-generales .goleadores-general-categoria + .goleadores-general-categoria { margin-top: 0; } @media (max-width: 760px) { .goleadores-generales { grid-template-columns: 1fr; } }
@@ -22,6 +56,7 @@
 .goleadores-lista { display: grid; gap: 12px; max-width: 820px; }.goleador-publico { display: grid; grid-template-columns: 34px 48px 48px minmax(0, 1fr) 82px; gap: 13px; align-items: center; padding: 15px 18px; background: #fff; border: 1px solid #dce6f0; border-radius: 12px; box-shadow: 0 3px 10px rgba(14, 48, 88, .05); }.foto-goleador, .escudo-goleador { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; font-weight: 800; overflow: hidden; }.foto-goleador { background: #dcecff; color: #075496; }.escudo-goleador { background: #edf4fb; color: #0b5b99; }.foto-goleador img { width: 44px; height: 44px; object-fit: cover; }.escudo-goleador img { width: 40px; height: 40px; object-fit: contain; }.datos-goleador { min-width: 0; }.datos-goleador h3 { margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.datos-goleador h3 small { color: #63768a; font-size: 12px; }.datos-goleador p { margin: 5px 0 0; color: #63768a; font-size: 14px; }.goles-total { padding-left: 14px; border-left: 1px solid #dce6f0; text-align: center; }.goles-total strong { display: block; color: #075496; font-size: 27px; line-height: 1; }.goles-total span { display: block; margin-top: 5px; color: #63768a; font-size: 11px; font-weight: 800; letter-spacing: .04em; } @media (max-width: 600px) { .goleador-publico { grid-template-columns: 28px 38px minmax(0, 1fr) 58px; gap: 9px; padding: 12px; }.foto-goleador { display: none; }.escudo-goleador { width: 36px; height: 36px; }.escudo-goleador img { width: 32px; height: 32px; }.datos-goleador h3 { font-size: 14px; }.datos-goleador p { font-size: 12px; }.goles-total { padding-left: 7px; }.goles-total strong { font-size: 22px; } }
 .sanciones-publicas { display: grid; gap: 12px; max-width: 850px; }.sancion-publica { display: grid; grid-template-columns: 48px minmax(0, 1fr) 190px; gap: 15px; align-items: center; padding: 15px 18px; background: #fff; border: 1px solid #dce6f0; border-radius: 12px; }.escudo-sancion { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #fff2dc; color: #a25c00; font-weight: 900; overflow: hidden; }.escudo-sancion img { width: 40px; height: 40px; object-fit: contain; }.datos-sancion h3 { margin: 4px 0; font-size: 17px; }.datos-sancion p { margin: 2px 0; color: #63768a; font-size: 14px; }.datos-sancion .tipo-sancion { font-weight: 700; color: #173f63; }.etiqueta-sancion { color: #a25c00; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }.cumplimiento-sancion { padding: 9px 12px; border-radius: 8px; background: #fff7e9; color: #8a5100; font-size: 13px; font-weight: 800; text-align: center; } @media (max-width: 600px) { .sancion-publica { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; padding: 12px; }.escudo-sancion { width: 36px; height: 36px; }.escudo-sancion img { width: 32px; height: 32px; }.cumplimiento-sancion { grid-column: 2; justify-self: start; }.datos-sancion h3 { font-size: 15px; } }
 .sanciones-publicas section { display: grid; gap: 12px; }.separador-sanciones { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; color: #173f63; font-size: 17px; }.separador-sanciones::after { content: ''; height: 1px; flex: 1; background: #cfdde9; }.separador-sanciones span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #e2edf7; color: #075496; font-size: 12px; }
+.estado-partido.en-vivo { color: #a5162a; background: #ffe7eb; text-transform: none; }
 .tabs-sanciones { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }.tabs-sanciones button { padding: 8px 11px; border: 1px solid #bfccda; border-radius: 8px; background: #fff; color: #37536c; font-weight: 700; cursor: pointer; }.tabs-sanciones button.activa { background: #0871be; border-color: #0871be; color: #fff; }.tabs-sanciones button span { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 5px; padding: 0 5px; border-radius: 10px; background: #e2edf7; color: #075496; font-size: 11px; }.tabs-sanciones button.activa span { background: rgba(255,255,255,.22); color: #fff; }
 .grupo-tipo-sancion { display: grid; gap: 12px; }.grupo-tipo-sancion + .grupo-tipo-sancion { margin-top: 14px; }.grupo-tipo-sancion h2 { display: flex; align-items: center; gap: 9px; margin: 4px 0 0; color: #173f63; font-size: 16px; }.grupo-tipo-sancion h2::after { content: ''; height: 1px; flex: 1; background: #cfdde9; }.grupo-tipo-sancion h2 span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #e2edf7; color: #075496; font-size: 12px; }
 .foto-sancion { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: #dcecff; color: #075496; font-weight: 800; }.foto-sancion img { width: 44px; height: 44px; object-fit: cover; }.nombre-sancionado { display: flex; align-items: center; gap: 8px; min-width: 0; }.nombre-sancionado h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.nombre-sancionado img { width: 24px; height: 24px; flex: 0 0 24px; object-fit: contain; } @media (max-width: 600px) { .foto-sancion { width: 36px; height: 36px; }.foto-sancion img { width: 36px; height: 36px; } }

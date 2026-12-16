@@ -4,7 +4,31 @@
     <div><a class="volver-hero" routerLink="/publico">← Todas las ligas</a><span class="publico-eyebrow">PORTAL DEPORTIVO</span><h1>{{ liga.nombre }}</h1><p>{{ liga.ubicacion }}</p></div>
   </section>
 
-  <section class="franja-partidos" *ngIf="partidosDestacados.length" (mouseenter)="pausarDestacados()" (mouseleave)="reanudarDestacados()"><div class="franja-titulo">PARTIDOS DESTACADOS</div><div class="franja-navegacion"><button type="button" class="flecha-franja izquierda" (click)="moverDestacados(-1)" aria-label="Ver partidos anteriores">‹</button><div class="franja-lista" #listaDestacados><article *ngFor="let partido of partidosDestacados"><small>{{ partido.categoriaNombre }} · Jornada {{ partido.jornada }}</small><strong [class.en-juego]="partido.estado === 'en_juego'">{{ etiquetaDestacado(partido) }}</strong><div><img *ngIf="partido.equipoLocal?.imagen" [src]="partido.equipoLocal?.imagen" [alt]="partido.equipoLocal?.nombre"><span>{{ partido.equipoLocal?.nombre }}</span><b>VS</b><span>{{ partido.equipoVisitante?.nombre }}</span><img *ngIf="partido.equipoVisitante?.imagen" [src]="partido.equipoVisitante?.imagen" [alt]="partido.equipoVisitante?.nombre"></div><em>{{ partido.fechaPartido || 'Fecha por confirmar' }} <span *ngIf="partido.horaPartido">· {{ partido.horaPartido }}</span></em></article></div><button type="button" class="flecha-franja derecha" (click)="moverDestacados(1)" aria-label="Ver próximos partidos">›</button></div></section>
+  <section class="franja-partidos" *ngIf="partidosDestacados.length" (mouseenter)="pausarDestacados()" (mouseleave)="reanudarDestacados()">
+    <div class="franja-titulo">PARTIDOS DESTACADOS</div>
+    <div class="franja-navegacion">
+      <button type="button" class="flecha-franja izquierda" (click)="moverDestacados(-1)" aria-label="Ver partidos anteriores">‹</button>
+      <div class="franja-lista" #listaDestacados>
+        <article *ngFor="let partido of partidosDestacados">
+          <small>{{ partido.categoriaNombre }} · Jornada {{ partido.jornada }}</small>
+          <strong [class.en-juego]="partido.estado === 'en_juego'">{{ etiquetaDestacado(partido) }}</strong>
+          <div class="franja-marcador">
+            <div class="franja-equipo">
+              <img *ngIf="partido.equipoLocal?.imagen" [src]="partido.equipoLocal?.imagen" [alt]="partido.equipoLocal?.nombre">
+              <span>{{ partido.equipoLocal?.nombre }}</span>
+            </div>
+            <b class="franja-resultado">{{ marcadorDestacado(partido) }}</b>
+            <div class="franja-equipo">
+              <img *ngIf="partido.equipoVisitante?.imagen" [src]="partido.equipoVisitante?.imagen" [alt]="partido.equipoVisitante?.nombre">
+              <span>{{ partido.equipoVisitante?.nombre }}</span>
+            </div>
+          </div>
+          <em>{{ partido.fechaPartido || 'Fecha por confirmar' }} <span *ngIf="partido.horaPartido">· {{ partido.horaPartido }}</span></em>
+        </article>
+      </div>
+      <button type="button" class="flecha-franja derecha" (click)="moverDestacados(1)" aria-label="Ver próximos partidos">›</button>
+    </div>
+  </section>
 
   <section class="publico-contenido">
     <p *ngIf="cargando" class="publico-mensaje">Cargando campeonato...</p>
@@ -13,6 +37,7 @@
     <div *ngIf="!cargando && campeonatoSeleccionado" class="resumen-campeonato">
       <div class="resumen-cabecera"><div><span>CAMPEONATO EN CURSO</span><h2>{{ campeonatoSeleccionado.nombre }}</h2><p>Información deportiva actualizada por categoría.</p></div><div class="selector-campeonato" *ngIf="campeonatos.length > 1"><button *ngFor="let campeonato of campeonatos" (click)="seleccionarCampeonato(campeonato)" [class.activo]="campeonato.id === campeonatoSeleccionado.id">{{ campeonato.nombre }}</button></div></div>
       <div class="categorias-resumen" *ngIf="categorias.length"><button (click)="seleccionarCategoria(null)" [class.activa]="categoriaId === null">General</button><button *ngFor="let categoria of categorias" (click)="seleccionarCategoria(categoria.id)" [class.activa]="categoria.id === categoriaId">{{ categoria.nombre }}</button></div>
+      <p *ngIf="!cargandoResumen && hayProvisional" class="publico-mensaje">Las posiciones y los goleadores incluyen datos provisionales de partidos en vivo. Se actualizan aproximadamente cada 20 segundos y quedan oficiales al cerrar la vocalía.</p>
       <p *ngIf="cargandoResumen" class="publico-mensaje">Cargando resumen deportivo...</p>
       <div class="resumen-grid" *ngIf="!cargandoResumen && !error">
         <section class="resumen-bloque bloque-posiciones">

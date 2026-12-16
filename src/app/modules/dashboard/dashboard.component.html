@@ -22,6 +22,9 @@
     </div></section>
     <section class="dashboard-section" *ngIf="permissions.canAccessReportes()"><h3>Reportes y estadísticas</h3><p>Consultas consolidadas de campeonato, equipos y jugadores.</p><div class="dashboard-actions">
       <a routerLink="/reportes" class="action-card"><span class="action-icon">📈</span><h3>Reporte del campeonato</h3><p>Indicadores generales y rendimiento</p></a>
+      <a routerLink="/reportes/comparativa" class="action-card"><span class="action-icon">📊</span><h3>Comparar etapas</h3><p>Rendimiento entre fases del campeonato</p></a>
+      <a routerLink="/reportes/comparativa-campeonatos" class="action-card"><span class="action-icon">📊</span><h3>Comparar campeonatos</h3><p>Rendimiento entre temporadas de la liga</p></a>
+      <a routerLink="/reportes/tendencias" class="action-card"><span class="action-icon">📉</span><h3>Tendencias por jornada</h3><p>Evolución de goles y resultados</p></a>
       <a routerLink="/reportes/equipos" class="action-card"><span class="action-icon">📋</span><h3>Reporte por equipo</h3><p>Plantilla, partidos, goles y sanciones</p></a>
       <a routerLink="/reportes/jugadores" class="action-card"><span class="action-icon">🕓</span><h3>Historial del jugador</h3><p>Trayectoria y línea de tiempo</p></a>
     </div></section>

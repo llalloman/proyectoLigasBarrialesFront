@@ -1,0 +1,41 @@
+.comparison-filters { grid-template-columns: repeat(5, minmax(150px, 1fr)); }
+.hint, .notice { padding: .75rem 1rem; margin: 0 0 1rem; color: #765500; background: #fff8e1; border: 1px solid #f0d889; border-radius: 7px; font-size: .85rem; }
+.notice.neutral { color: #36546d; background: #edf5fb; border-color: #c7ddeb; }
+.stage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.stage-card h3, .difference-card h3, .performance-card h3 { margin: 0 0 .85rem; color: #17324d; }
+.stage-stats, .difference-stats { display: flex; flex-wrap: wrap; gap: .65rem; }
+.stage-stats div, .difference-stats div { display: flex; flex-direction: column; flex: 1 1 110px; padding: .7rem; background: #f5f9fc; border: 1px solid #dbe4ec; border-radius: 7px; }
+.stage-stats span, .difference-stats span { color: #64788a; font-size: .72rem; }
+.stage-stats strong, .difference-stats strong { color: #17324d; font-size: 1.2rem; }
+.difference-card { margin-bottom: 1rem; }
+.team-results > h3 { margin: 0 0 .35rem; color: #17324d; }
+.team-intro { margin: 0 0 1rem; color: #64788a; font-size: .86rem; }
+.team-comparison-card { margin-bottom: 1rem; overflow: hidden; background: #fff; border: 1px solid #dbe4ec; border-radius: 10px; box-shadow: 0 2px 8px #17324d0c; }
+.team-comparison-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; background: #edf4fa; border-bottom: 1px solid #dbe4ec; }
+.team-comparison-header h4 { margin: 0; color: #17324d; font-size: 1rem; }
+.detail-toggle { padding: .4rem .7rem; color: #2474a6; background: #fff; border: 1px solid #a9c7dd; border-radius: 6px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.detail-toggle:hover, .detail-toggle:focus-visible { background: #e5f3fb; }
+.team-comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(220px, .9fr); gap: 1rem; padding: 1rem; }
+.comparison-stage, .comparison-change { padding: .85rem; background: #f8fafc; border: 1px solid #dbe4ec; border-radius: 8px; }
+.comparison-stage h5, .comparison-change h5, .team-detail h5 { margin: 0 0 .75rem; color: #17324d; font-size: .87rem; }
+.primary-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.primary-metrics > div { display: flex; flex-direction: column; gap: .15rem; min-height: 58px; padding: .55rem; background: #fff; border: 1px solid #e4ebf1; border-radius: 6px; }
+.primary-metrics span, .change-metric span { color: #526a7e; font-size: .76rem; }
+.primary-metrics strong { color: #17324d; font-size: 1.12rem; }
+.stage-empty, .change-hint { display: block; margin-top: .65rem; color: #64788a; font-size: .75rem; }
+.change-metric { display: flex; flex-direction: column; gap: .12rem; margin-bottom: .45rem; padding: .42rem .55rem; background: #fff; border-left: 3px solid #a6b4c0; border-radius: 4px; }
+.change-metric strong { color: #17324d; font-size: .82rem; }
+.change-metric.mejora { border-left-color: #2b9258; }
+.change-metric.mejora strong { color: #237447; }
+.change-metric.empeora { border-left-color: #cb5757; }
+.change-metric.empeora strong { color: #a83737; }
+.not-participating { color: #64788a; font-size: .85rem; }
+.team-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: 1rem; border-top: 1px solid #dbe4ec; background: #fbfdff; }
+.team-detail > div { display: flex; flex-wrap: wrap; gap: .45rem .9rem; }
+.team-detail h5 { width: 100%; margin-bottom: .25rem; }
+.team-detail span { color: #526a7e; font-size: .82rem; }
+.team-detail strong { color: #17324d; }
+@media (max-width: 1050px) { .comparison-filters { grid-template-columns: repeat(2, minmax(170px, 1fr)); } }
+@media (max-width: 1100px) { .team-comparison-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .comparison-change { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .comparison-filters, .stage-grid, .team-comparison-grid, .team-detail { grid-template-columns: 1fr; } .comparison-change { grid-column: auto; } }
+@media (max-width: 440px) { .team-comparison-header { align-items: flex-start; flex-direction: column; } }

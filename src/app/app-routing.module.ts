@@ -234,6 +234,26 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'vocalias',
+    canActivate: [AuthGuard],
+    children: [
+      {
+        path: '', pathMatch: 'full',
+        loadComponent: () => import('./modules/vocalias/vocalias-list.component').then(m => m.VocaliasListComponent),
+      },
+      {
+        path: 'configuracion',
+        canActivate: [RolesGuard],
+        data: { roles: ['master', 'directivo_liga'] },
+        loadComponent: () => import('./modules/vocalias/vocalias-config.component').then(m => m.VocaliasConfigComponent),
+      },
+      {
+        path: ':partidoId',
+        loadComponent: () => import('./modules/vocalias/vocalia-live.component').then(m => m.VocaliaLiveComponent),
+      },
+    ],
+  },
+  {
     path: 'partidos',
     canActivate: [AuthGuard, RolesGuard],
     data: { roles: ['master', 'directivo_liga', 'dirigente_equipo', 'tribuna_penas', 'tesoreria'] },
@@ -351,6 +371,33 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./modules/reportes/reportes-campeonato/reportes-campeonato.component').then(
         (m) => m.ReportesCampeonatoComponent
+      ),
+  },
+  {
+    path: 'reportes/comparativa',
+    canActivate: [AuthGuard, RolesGuard],
+    data: { roles: ['master', 'directivo_liga', 'dirigente_equipo'] },
+    loadComponent: () =>
+      import('./modules/reportes/reportes-comparativa/reportes-comparativa.component').then(
+        (m) => m.ReportesComparativaComponent
+      ),
+  },
+  {
+    path: 'reportes/comparativa-campeonatos',
+    canActivate: [AuthGuard, RolesGuard],
+    data: { roles: ['master', 'directivo_liga', 'dirigente_equipo'] },
+    loadComponent: () =>
+      import('./modules/reportes/reportes-comparativa-campeonatos/reportes-comparativa-campeonatos.component').then(
+        (m) => m.ReportesComparativaCampeonatosComponent
+      ),
+  },
+  {
+    path: 'reportes/tendencias',
+    canActivate: [AuthGuard, RolesGuard],
+    data: { roles: ['master', 'directivo_liga', 'dirigente_equipo'] },
+    loadComponent: () =>
+      import('./modules/reportes/reportes-tendencias/reportes-tendencias.component').then(
+        (m) => m.ReportesTendenciasComponent
       ),
   },
   {

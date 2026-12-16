@@ -1,0 +1,84 @@
+<app-header></app-header>
+<app-main-nav></app-main-nav>
+<main class="pagina">
+  <nav class="volver"><a [routerLink]="volverPartidoId ? ['/vocalias', volverPartidoId] : ['/vocalias']" [queryParams]="parametrosRetorno">← {{ volverPartidoId ? 'Volver al partido' : 'Volver a vocalías' }}</a><a routerLink="/partidos" [queryParams]="parametrosRetorno">Volver a partidos</a></nav>
+  <header class="cabecera">
+    <h1>Reglamento de vocalías en vivo</h1>
+    <p>Define los valores de la liga y confirma las reglas de cada campeonato antes de su primer partido en vivo.</p>
+  </header>
+
+  <p class="alerta error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="alerta exito" *ngIf="exito" role="status">{{ exito }}</p>
+  <p *ngIf="cargando">Cargando ligas y campeonatos…</p>
+
+  <ng-container *ngIf="!cargando && puedeAdministrar">
+    <section class="panel">
+      <h2>1. Predeterminado de la liga</h2>
+      <p>Estos valores se sugerirán al configurar próximos campeonatos. Guardarlos aquí no modifica los reglamentos ni los partidos existentes.</p>
+      <label class="campo selector-liga">Liga
+        <select [(ngModel)]="ligaId" (ngModelChange)="seleccionarLiga()" [disabled]="guardandoLiga || guardandoCampeonato">
+          <option [ngValue]="null">Seleccionar liga</option>
+          <option *ngFor="let liga of ligas" [ngValue]="liga.id">{{ liga.nombre }}</option>
+        </select>
+      </label>
+      <p *ngIf="ligaId && cargandoLiga">Cargando predeterminado…</p>
+      <div *ngIf="ligaId && !cargandoLiga" class="campos">
+        <label class="campo">Minutos por tiempo
+          <input type="number" min="1" max="120" [(ngModel)]="formularioLiga.minutosPorTiempo" [disabled]="guardandoLiga">
+        </label>
+        <label class="campo">Mínimo de titulares por equipo
+          <input type="number" min="1" max="30" [(ngModel)]="formularioLiga.minTitulares" [disabled]="guardandoLiga">
+        </label>
+        <label class="campo">Máximo de titulares por equipo
+          <input type="number" min="1" max="30" [(ngModel)]="formularioLiga.maxTitulares" [disabled]="guardandoLiga">
+        </label>
+        <label class="opcion"><input type="checkbox" [(ngModel)]="ilimitadosLiga" [disabled]="guardandoLiga"> Cambios ilimitados</label>
+        <label class="campo" *ngIf="!ilimitadosLiga">Máximo de cambios por equipo
+          <input type="number" min="0" max="100" [(ngModel)]="formularioLiga.maxCambios" [disabled]="guardandoLiga">
+        </label>
+      </div>
+      <button *ngIf="ligaId && !cargandoLiga" type="button" class="secundario" (click)="guardarLiga()" [disabled]="guardandoLiga">
+        {{ guardandoLiga ? 'Guardando…' : 'Guardar predeterminado de la liga' }}
+      </button>
+    </section>
+
+    <section class="panel" *ngIf="ligaId && !cargandoLiga">
+      <h2>2. Reglamento del campeonato</h2>
+      <p>Se guarda una sola vez por campeonato y se aplica a todas sus categorías y partidos. Puedes ajustarlo hasta que se prepare la primera vocalía.</p>
+      <label class="campo selector-campeonato">Campeonato
+        <select [(ngModel)]="campeonatoId" (ngModelChange)="seleccionarCampeonato()" [disabled]="guardandoCampeonato">
+          <option [ngValue]="null">Seleccionar campeonato</option>
+          <option *ngFor="let campeonato of campeonatosDeLiga" [ngValue]="campeonato.id">{{ campeonato.nombre }}</option>
+        </select>
+      </label>
+      <p *ngIf="!campeonatosDeLiga.length" class="aviso">No hay campeonatos activos en esta liga.</p>
+      <p *ngIf="campeonatoId && cargandoCampeonato">Consultando reglamento…</p>
+
+      <ng-container *ngIf="campeonatoId && !cargandoCampeonato">
+        <p class="estado" [class.bloqueado]="reglamentoGuardado?.bloqueado">
+          {{ reglamentoGuardado?.bloqueado ? 'Reglamento fijado: ya se preparó una vocalía de este campeonato.' : reglamentoGuardado ? 'Reglamento guardado. Aún puede editarse antes del primer partido.' : 'Sin reglamento guardado. Se muestran los valores predeterminados de la liga.' }}
+        </p>
+        <div class="campos">
+          <label class="campo">Minutos por tiempo
+            <input type="number" min="1" max="120" [(ngModel)]="formularioCampeonato.minutosPorTiempo" [disabled]="!!reglamentoGuardado?.bloqueado || guardandoCampeonato">
+          </label>
+          <label class="campo">Mínimo de titulares por equipo
+            <input type="number" min="1" max="30" [(ngModel)]="formularioCampeonato.minTitulares" [disabled]="!!reglamentoGuardado?.bloqueado || guardandoCampeonato">
+          </label>
+          <label class="campo">Máximo de titulares por equipo
+            <input type="number" min="1" max="30" [(ngModel)]="formularioCampeonato.maxTitulares" [disabled]="!!reglamentoGuardado?.bloqueado || guardandoCampeonato">
+          </label>
+          <label class="opcion"><input type="checkbox" [(ngModel)]="ilimitadosCampeonato" [disabled]="!!reglamentoGuardado?.bloqueado || guardandoCampeonato"> Cambios ilimitados</label>
+          <label class="campo" *ngIf="!ilimitadosCampeonato">Máximo de cambios por equipo
+            <input type="number" min="0" max="100" [(ngModel)]="formularioCampeonato.maxCambios" [disabled]="!!reglamentoGuardado?.bloqueado || guardandoCampeonato">
+          </label>
+        </div>
+        <div class="acciones" *ngIf="!reglamentoGuardado?.bloqueado">
+          <button type="button" class="secundario" (click)="aplicarPredeterminado()" [disabled]="guardandoCampeonato">Usar predeterminado de la liga</button>
+          <button type="button" class="primario" (click)="guardarCampeonato()" [disabled]="guardandoCampeonato">{{ guardandoCampeonato ? 'Guardando…' : 'Guardar reglamento del campeonato' }}</button>
+        </div>
+        <p class="nota" *ngIf="reglamentoGuardado?.bloqueado">Para conservar la trazabilidad, las reglas de este campeonato ya no se pueden modificar desde esta pantalla.</p>
+      </ng-container>
+    </section>
+  </ng-container>
+</main>

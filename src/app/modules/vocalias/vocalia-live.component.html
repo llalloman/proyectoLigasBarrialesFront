@@ -1,0 +1,138 @@
+<app-header></app-header>
+<app-main-nav></app-main-nav>
+<main class="pagina">
+  <nav class="volver"><a routerLink="/partidos" [queryParams]="parametrosRetorno">← Volver a partidos</a><a routerLink="/vocalias" [queryParams]="parametrosRetorno">Vocalías</a><a *ngIf="datos?.puedeAdministrar" [routerLink]="['/partidos', partidoId, 'acta']" [queryParams]="parametrosRetorno">Ver acta</a></nav>
+  <p *ngIf="cargando">Cargando partido…</p>
+  <p class="alerta error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="alerta exito" *ngIf="exito" role="status">{{ exito }}</p>
+  <div class="alerta pendiente" *ngIf="pendienteEvento" role="status">Una novedad quedó sin confirmación. Revisa el historial antes de descartarla. <button (click)="reintentarEvento()" [disabled]="procesando">Reintentar</button><button (click)="descartarPendiente()" [disabled]="procesando">Descartar</button></div>
+
+  <ng-container *ngIf="datos as d">
+    <header class="cabecera">
+      <div class="partido-info"><small>{{ d.campeonato.nombre }} · {{ d.partido.categoria?.nombre }} · Jornada {{ d.partido.jornada }}</small>
+        <h1><span class="nombre-equipo">{{ d.partido.equipoLocal?.nombre }}</span> <span class="marcador">{{ d.marcador.local }} : {{ d.marcador.visitante }}</span> <span class="nombre-equipo">{{ d.partido.equipoVisitante?.nombre }}</span></h1>
+        <p>{{ d.partido.fechaPartido | date:'dd/MM/yyyy' }} · {{ d.partido.horaPartido }} · {{ d.partido.cancha }}</p>
+      </div>
+      <div class="reloj" *ngIf="d.sesion"><small>{{ d.sesion.estado | titlecase }}</small><strong>{{ tiempo(relojVisible) }}</strong><small>{{ d.sesion.minutosPorTiempo }} + {{ d.sesion.minutosPorTiempo }} min</small></div>
+    </header>
+
+    <div class="alerta pendiente" *ngIf="d.partido.noPresentacion && d.partido.noPresentacion !== 'ninguno'">
+      Resultado administrativo por no presentación: {{ d.partido.noPresentacion === 'ambos' ? 'ambos equipos' : nombreEquipo(d.partido.noPresentacion === 'local' ? d.partido.equipoLocalId : d.partido.equipoVisitanteId) }}.
+      Marcador {{ d.partido.golesLocal }}–{{ d.partido.golesVisitante }}{{ d.partido.noPresentacion === 'ambos' ? '; ninguno suma puntos' : '' }}.
+      <div *ngFor="let equipoId of [d.partido.equipoLocalId, d.partido.equipoVisitanteId]">
+        <strong>{{ nombreEquipo(equipoId) }}:</strong> {{ presentesConstatados(equipoId).length }} jugador(es) aptos constatados.
+        <span *ngFor="let jugador of presentesConstatados(equipoId)"> #{{ jugador.numeroCancha ?? '—' }} {{ jugador.nombre }};</span>
+      </div>
+    </div>
+
+    <section class="panel" *ngIf="!d.sesion && d.puedeAdministrar">
+      <h2>Reglamento del campeonato</h2>
+      <p *ngIf="configuracionCargando">Consultando el reglamento guardado…</p>
+      <ng-container *ngIf="!configuracionCargando && reglamentoGuardado as vigente">
+        <p>Reglas vigentes para todos los partidos de {{ d.campeonato.nombre }}. No necesitas configurarlas de nuevo.</p>
+        <div class="regla-vigente">
+          <span><strong>Duración:</strong> {{ vigente.minutosPorTiempo }} + {{ vigente.minutosPorTiempo }} minutos</span>
+          <span><strong>Cambios por equipo:</strong> {{ vigente.maxCambios === null ? 'Ilimitados' : vigente.maxCambios }}</span>
+          <span><strong>Titulares por equipo:</strong> {{ vigente.minTitulares }}–{{ vigente.maxTitulares }}</span>
+          <span class="estado-regla">{{ vigente.bloqueado ? 'Reglamento fijado' : 'Editable antes del primer partido' }}</span>
+        </div>
+        <div class="acciones">
+          <button class="primario" (click)="preparar()" [disabled]="procesando">Preparar vocalía en vivo</button>
+          <a *ngIf="!vigente.bloqueado" class="enlace-boton" routerLink="/vocalias/configuracion" [queryParams]="parametrosConfiguracion">Editar reglamento</a>
+        </div>
+      </ng-container>
+      <div *ngIf="!configuracionCargando && !reglamentoGuardado && !error">
+        <p>Aún no hay un reglamento de vocalía guardado para este campeonato. Configúralo una sola vez antes de preparar el primer partido.</p>
+        <a class="enlace-boton primario" routerLink="/vocalias/configuracion" [queryParams]="parametrosConfiguracion">Configurar reglamento</a>
+      </div>
+    </section>
+
+    <ng-container *ngIf="d.sesion as sesion">
+      <section class="panel resumen">
+        <div><strong>Vocalía asignada:</strong> {{ d.vocaliaProgramada?.equipoVocal?.nombre || d.vocaliaProgramada?.directivoNombre || 'No consta en programación' }}</div>
+        <div><strong>Operador actual:</strong> {{ sesion.operadorId ? ('Usuario #' + sesion.operadorId) : 'Sin asignar' }}</div>
+        <div><strong>Cambios:</strong> {{ d.partido.equipoLocal?.nombre }} {{ cambiosUsados(d.partido.equipoLocalId) }} / {{ sesion.maxCambios ?? '∞' }} · {{ d.partido.equipoVisitante?.nombre }} {{ cambiosUsados(d.partido.equipoVisitanteId) }} / {{ sesion.maxCambios ?? '∞' }}</div>
+      </section>
+
+      <section class="panel" *ngIf="d.puedeAdministrar && sesion.estado !== 'cerrada'">
+        <h2>Control y reemplazo del vocal</h2>
+        <p>El operador necesita un usuario propio. Solo esa cuenta puede registrar novedades hasta que un directivo cambie el control.</p>
+        <div class="fila"><label>Tipo de operador<select [(ngModel)]="tipoOperador" (ngModelChange)="operadorId = null"><option value="equipo_vocal">Usuario del equipo vocal</option><option value="reemplazo">Reemplazo / tercero</option></select></label>
+          <label>Usuario<select [(ngModel)]="operadorId"><option [ngValue]="null">Seleccionar</option><option *ngFor="let u of usuariosOperador" [ngValue]="u.id">{{ u.nombre }} · {{ u.email }}</option></select></label>
+          <label *ngIf="tipoOperador === 'reemplazo'">Motivo del reemplazo<input [(ngModel)]="motivoOperador" maxlength="500"></label></div>
+        <button (click)="asignarOperador()" [disabled]="procesando || !operadorId">Asignar operador</button>
+        <button (click)="tomarControl()" [disabled]="procesando || d.tieneControl">Tomar control como directivo</button>
+        <div class="permiso" *ngFor="let permiso of d.autorizaciones"><span *ngIf="permiso.activo">{{ nombreUsuario(permiso.usuarioId) }} · {{ permiso.tipo }}</span><button class="peligro" *ngIf="permiso.activo" (click)="revocar(permiso.usuarioId)" [disabled]="procesando">Revocar acceso</button></div>
+      </section>
+
+      <section class="panel" *ngIf="sesion.estado === 'preparacion'">
+        <h2>Titulares</h2><p>Marca quienes inician en cancha; los demás quedan disponibles para entrar por sustitución.</p>
+        <p>Regla: entre {{ sesion.minTitulares }} y {{ sesion.maxTitulares }} titulares por equipo.</p>
+        <div class="dos-equipos">
+          <div class="equipo-plantilla" *ngFor="let equipoId of [d.partido.equipoLocalId, d.partido.equipoVisitanteId]">
+            <div class="equipo-encabezado"><h3>{{ nombreEquipo(equipoId) }}</h3><span>{{ titularesSeleccionados(equipoId) }} / {{ sesion.maxTitulares }} titulares</span></div>
+            <input class="buscar-jugador" type="search" [attr.aria-label]="'Buscar jugador de ' + nombreEquipo(equipoId)" placeholder="Buscar jugador por nombre o dorsal" [(ngModel)]="filtroTitulares[equipoId]">
+            <div class="lista-jugadores">
+              <label class="jugador" *ngFor="let j of jugadoresFiltrados(equipoId)"><input type="checkbox" [(ngModel)]="titulares[j.jugadorId]" [disabled]="j.suspendido || (!puedeOperar && !d.puedeAdministrar)"><span class="dorsal">#{{ j.numeroCancha ?? '—' }}</span><span>{{ j.nombre }}</span><small *ngIf="j.suspendido">Suspendido</small></label>
+              <p class="sin-jugadores" *ngIf="!jugadoresFiltrados(equipoId).length">No hay jugadores con esa búsqueda.</p>
+            </div>
+          </div>
+        </div>
+        <div class="acciones"><button (click)="guardarTitulares()" [disabled]="!puedeOperar || !titularesValidos">Guardar titulares</button>
+        <button class="primario" (click)="reloj('iniciar')" [disabled]="!puedeOperar || !titularesGuardadosValidos || titularesSinGuardar">Iniciar primer tiempo</button></div>
+        <p *ngIf="titularesSinGuardar && titularesValidos">Guarda los titulares antes de iniciar el partido.</p>
+        <div class="declaracion-ausencia" *ngIf="d.puedeAdministrar">
+          <h3>¿Un equipo no completó el mínimo?</h3>
+          <p>Para constatar la asistencia, marca arriba a todos los jugadores aptos que realmente se presentaron. No necesitas guardar esos titulares. Solo el directivo puede confirmar la no presentación antes del inicio.</p>
+          <p *ngIf="noPresentacionCalculada === 'ninguno'">Ambos equipos tienen al menos {{ sesion.minTitulares }} jugadores marcados; no corresponde declarar no presentación.</p>
+          <p *ngIf="noPresentacionCalculada !== 'ninguno'"><strong>Resultado previsto:</strong> {{ noPresentacionCalculada === 'local' ? '0–3 para el visitante' : noPresentacionCalculada === 'visitante' ? '3–0 para el local' : '0–0, sin puntos para ambos' }}.</p>
+          <label>Constancia y motivo (mínimo 10 caracteres)<textarea [(ngModel)]="motivoNoPresentacion" rows="3" maxlength="450" placeholder="Hora de constatación y observaciones"></textarea></label>
+          <button class="peligro" (click)="declararNoPresentacion()" [disabled]="procesando || noPresentacionCalculada === 'ninguno' || motivoNoPresentacion.trim().length < 10">Declarar no presentación y cerrar</button>
+        </div>
+      </section>
+
+      <section class="panel controles" *ngIf="sesion.estado !== 'preparacion' && sesion.estado !== 'cerrada'">
+        <h2>Cronómetro</h2>
+        <button *ngIf="sesion.estado === 'primer_tiempo'" (click)="reloj('descanso')" [disabled]="!puedeOperar">Marcar descanso</button>
+        <button *ngIf="sesion.estado === 'descanso'" (click)="reloj('segundo_tiempo')" [disabled]="!puedeOperar">Iniciar segundo tiempo</button>
+        <button *ngIf="sesion.estado === 'segundo_tiempo'" (click)="reloj('final')" [disabled]="!puedeOperar">Marcar final</button>
+        <p *ngIf="sesion.estado === 'revision'">Partido finalizado; pendiente de revisión y cierre oficial por un directivo.</p>
+        <div class="fila" *ngIf="d.puedeAdministrar"><label>Segundos de juego<input type="number" min="0" [(ngModel)]="ajusteSegundos"></label><label>Motivo del ajuste<input [(ngModel)]="motivoAjuste" maxlength="500"></label><button (click)="ajustar()" [disabled]="procesando || ajusteSegundos === null || motivoAjuste.trim().length < 5">Ajustar reloj</button></div>
+      </section>
+
+      <section class="panel" *ngIf="enJuego || (enRevision && d.puedeAdministrar)">
+        <h2>{{ enRevision ? 'Corregir novedades antes del cierre' : 'Registrar novedad' }}</h2>
+        <p *ngIf="enRevision">El tiempo introducido se valida contra la secuencia de jugadores en cancha. La corrección queda auditada.</p>
+        <div class="fila">
+          <label>Tipo<select [(ngModel)]="tipoEvento" (ngModelChange)="cambiarTipo()"><option value="gol">Gol</option><option value="sustitucion">Sustitución</option><option value="amarilla">Tarjeta amarilla</option><option value="doble_amarilla">Doble amarilla</option><option value="roja">Tarjeta roja</option><option value="incidencia">Otra incidencia</option></select></label>
+          <label>Equipo<select [(ngModel)]="equipoEventoId" (ngModelChange)="cambiarEquipo()"><option [ngValue]="d.partido.equipoLocalId">{{ d.partido.equipoLocal?.nombre }}</option><option [ngValue]="d.partido.equipoVisitanteId">{{ d.partido.equipoVisitante?.nombre }}</option></select></label>
+          <label *ngIf="tipoEvento !== 'incidencia'">{{ tipoEvento === 'sustitucion' ? 'Sale' : 'Jugador' }}<select [(ngModel)]="jugadorId"><option [ngValue]="null">Seleccionar</option><option *ngFor="let j of candidatosEvento" [ngValue]="j.jugadorId">#{{ j.numeroCancha }} {{ j.nombre }}</option></select></label>
+          <label *ngIf="tipoEvento === 'sustitucion'">Ingresa<select [(ngModel)]="entranteId"><option [ngValue]="null">Seleccionar</option><option *ngFor="let j of entrantes" [ngValue]="j.jugadorId">#{{ j.numeroCancha }} {{ j.nombre }}</option></select></label>
+          <label *ngIf="tipoEvento === 'gol'">Tipo de gol<select [(ngModel)]="tipoGol"><option value="normal">Normal</option><option value="penal">Penal</option><option value="autogol">Autogol</option></select></label>
+        </div>
+        <div class="fila" *ngIf="enRevision">
+          <label>Tiempo<select [(ngModel)]="periodoRevision"><option [ngValue]="1">Primer tiempo</option><option [ngValue]="2">Segundo tiempo</option></select></label>
+          <label>Minuto de juego<input type="number" min="0" max="240" [(ngModel)]="minutoRevision"></label>
+          <label>Segundo<input type="number" min="0" max="59" [(ngModel)]="segundoRevision"></label>
+          <label>Motivo de corrección<input [(ngModel)]="motivoRevision" maxlength="500" placeholder="Mínimo 5 caracteres"></label>
+        </div>
+        <label>Detalle (opcional)<input [(ngModel)]="detalleEvento" maxlength="450"></label>
+        <button class="primario" (click)="registrar()" [disabled]="!puedeRegistrar || !equipoEventoId || (tipoEvento !== 'incidencia' && !jugadorId) || (tipoEvento === 'sustitucion' && !entranteId) || (tipoEvento === 'incidencia' && detalleEvento.trim().length < 5) || (enRevision && motivoRevision.trim().length < 5)">{{ enRevision ? 'Agregar corrección' : 'Registrar a ' + tiempo(relojVisible) }}</button>
+      </section>
+
+      <section class="panel" *ngIf="sesion.estado === 'revision' && d.puedeAdministrar">
+        <h2>Cierre oficial</h2><p>Revisa marcador, jugadores y novedades. Al confirmar se guardan en el acta, goles y resultado existentes.</p>
+        <label>Persona que realizó efectivamente la vocalía<select [(ngModel)]="vocalEfectivoUsuarioId"><option [ngValue]="null">Seleccionar usuario</option><option *ngFor="let u of usuariosVocalEfectivo" [ngValue]="u.id">{{ u.nombre }} · {{ u.email }}</option></select></label>
+        <p>La asignación del sorteo permanece en el historial; este nombre se guardará en el acta como vocal efectivo.</p>
+        <button class="primario" (click)="cerrar()" [disabled]="procesando || !!pendienteEvento || !vocalEfectivoUsuarioId">Confirmar acta y resultado</button>
+      </section>
+
+      <section class="panel"><h2>Historial de novedades</h2>
+        <p *ngIf="sesion.estado === 'cerrada'">Este historial conserva lo capturado en vivo. Si el acta o resultado se corrigieron después, prevalece el registro oficial actualizado.</p>
+        <p *ngIf="!d.eventos.length">No hay novedades registradas.</p>
+        <label *ngIf="d.eventos.length && sesion.estado !== 'cerrada' && (d.tieneControl || enRevision && d.puedeAdministrar)">Motivo para anular una novedad <input [(ngModel)]="motivoAnulacion" maxlength="500" placeholder="Mínimo 5 caracteres"></label>
+        <ol class="eventos"><li *ngFor="let e of d.eventos" [class.anulado]="!e.activo"><strong>{{ e.tipo === 'no_presentacion' ? 'No presentación' : tiempo(e.segundoJuego, e.periodo) + ' · ' + (e.tipo | titlecase) }}</strong><ng-container *ngIf="e.tipo !== 'no_presentacion'"> · {{ nombreEquipo(e.equipoId) }} · {{ nombreJugador(e.jugadorId) }}</ng-container><span *ngIf="e.jugadorEntranteId"> → {{ nombreJugador(e.jugadorEntranteId) }}</span><small>{{ e.detalle }} <span *ngIf="e.motivoCorreccion">Corrección: {{ e.motivoCorreccion }}</span> <span *ngIf="!e.activo">Anulado: {{ e.motivoAnulacion }}</span> · {{ e.registradoEn | date:'dd/MM/yyyy HH:mm:ss' }} · {{ e.creadoPorNombre }}</small><button class="peligro" *ngIf="e.activo && ((enJuego && d.tieneControl) || (enRevision && d.puedeAdministrar)) && ['gol','amarilla','doble_amarilla','roja','sustitucion','incidencia'].includes(e.tipo)" (click)="anular(e)" [disabled]="procesando || motivoAnulacion.trim().length < 5">Anular</button></li></ol>
+      </section>
+    </ng-container>
+  </ng-container>
+</main>

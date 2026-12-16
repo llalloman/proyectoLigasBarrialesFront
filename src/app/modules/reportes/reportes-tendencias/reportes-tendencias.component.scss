@@ -1,0 +1,25 @@
+.trends-filters { grid-template-columns: repeat(5, minmax(150px, 1fr)); }
+.trends-filters app-searchable-select { display: block; min-width: 0; }
+.trend-note { margin: 0 0 1rem; padding: .75rem 1rem; color: #36546d; background: #edf5fb; border: 1px solid #c7ddeb; border-radius: 7px; font-size: .85rem; }
+.trend-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.trend-summary article { display: flex; flex-direction: column; gap: .3rem; padding: .9rem; background: #fff; border: 1px solid #dbe4ec; border-radius: 9px; }
+.trend-summary span { color: #64788a; font-size: .78rem; }
+.trend-summary strong { color: #17324d; font-size: 1.35rem; }
+.trend-chart, .trend-detail { margin-bottom: 1rem; }
+.trend-chart h3, .trend-detail h3 { margin: 0 0 .3rem; color: #17324d; }
+.trend-chart > p { margin: 0 0 1rem; color: #64788a; font-size: .82rem; }
+.trend-row { display: grid; grid-template-columns: 155px minmax(0, 1fr) 150px; align-items: center; gap: 1rem; padding: .75rem 0; border-top: 1px solid #e4ebf1; }
+.trend-label { display: flex; flex-direction: column; gap: .2rem; color: #17324d; }
+.trend-label small, .trend-extra { color: #64788a; font-size: .76rem; }
+.trend-bar-line { display: grid; grid-template-columns: 100px minmax(0, 1fr) 55px; gap: .6rem; align-items: center; margin: .2rem 0; font-size: .78rem; }
+.trend-bar-line > strong { text-align: right; color: #17324d; }
+.bar-track { height: 13px; overflow: hidden; background: #edf1f4; border-radius: 20px; }
+.bar-fill { height: 100%; border-radius: inherit; }
+.bar-fill.general { background: #2474a6; }
+.bar-fill.favor { background: #2b9258; }
+.bar-fill.contra { background: #cb5757; }
+.trend-extra { text-align: right; }
+.trend-extra strong { display: block; color: #17324d; font-size: .9rem; }
+.trend-detail table { min-width: 660px; }
+@media (max-width: 1080px) { .trends-filters { grid-template-columns: repeat(2, minmax(170px, 1fr)); } .trend-row { grid-template-columns: 140px minmax(0, 1fr); } .trend-extra { grid-column: 2; text-align: left; } }
+@media (max-width: 760px) { .trends-filters, .trend-summary, .trend-row { grid-template-columns: 1fr; } .trend-extra { grid-column: auto; } }

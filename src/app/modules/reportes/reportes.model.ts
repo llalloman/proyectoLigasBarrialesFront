@@ -49,6 +49,8 @@ export interface ReporteCampeonato {
     suspendidos: number;
     cancelados: number;
   };
+  /** Equipos con al menos un partido en el fixture filtrado, aunque aún no hayan jugado. */
+  equiposConFixture: number[];
   rendimientoEquipos: ReporteRendimientoEquipo[];
   goleadores: ReporteGoleador[];
 }
@@ -57,6 +59,28 @@ export interface ReporteCampeonatoFiltros {
   campeonatoId: number;
   categoriaId?: number | null;
   etapa?: string;
+}
+
+export interface ReporteTendenciasFiltros {
+  campeonatoId: number;
+  categoriaId?: number | null;
+  etapa?: string;
+  equipoId?: number | null;
+}
+
+export interface ReporteTendencias {
+  contexto: {
+    ligaId: number; ligaNombre: string; campeonatoId: number; campeonatoNombre: string;
+    categoriaId: number | null; categoriaNombre: string; etapa: string | null;
+    equipoId: number | null; equipoNombre: string | null;
+  };
+  opciones: { etapas: string[]; equipos: Array<{ id: number; nombre: string }> };
+  jornadas: Array<{
+    jornada: number; partidos: number; jugados: number; pendientes: number; cancelados: number;
+    goles: number; gf: number; gc: number; pg: number; pe: number; pp: number;
+    promedioGoles: number | null; golesFavorPorPartido: number | null; golesContraPorPartido: number | null;
+    victoriasAcumuladasPorcentaje: number | null; jugadosAcumulados: number; golesAcumulados: number;
+  }>;
 }
 
 export interface ReporteSancionDetalle {

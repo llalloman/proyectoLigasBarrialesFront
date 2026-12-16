@@ -1,0 +1,35 @@
+:host { display: block; width: 100%; min-width: 0; background: #f5f7fa; }
+.pagina { width: min(100%, 1120px); margin: 0 auto; padding: 24px 30px 48px; color: #2c3e50; }
+.volver { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+.volver a { color: #3278ad; font-size: .9rem; font-weight: 600; text-decoration: none; }
+.volver a:hover { text-decoration: underline; }
+.cabecera { padding: 24px 28px; margin-bottom: 18px; border-radius: 9px; background: #183754; color: #fff; }
+.cabecera h1 { margin: 0 0 8px; font-size: 1.55rem; }
+.cabecera p { margin: 0; color: #d7e6f5; line-height: 1.45; }
+.panel { padding: 22px 26px; margin-bottom: 18px; border: 1px solid #d9e1e9; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(24,55,84,.04); }
+.panel h2 { margin: 0 0 7px; font-size: 1.18rem; }
+.panel p { margin: 0 0 16px; color: #627487; font-size: .9rem; line-height: 1.45; }
+.campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: #344b60; font-size: .88rem; font-weight: 600; }
+.selector-liga, .selector-campeonato { max-width: 520px; margin: 0 0 16px; }
+.campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin: 15px 0; }
+.campos .campo { flex: 1 1 220px; }
+.opcion { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: #344b60; font-size: .9rem; }
+input:not([type=checkbox]), select { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid #becbd8; border-radius: 6px; background: #fff; color: #263b50; font: inherit; font-weight: 400; }
+input[type=checkbox] { width: 17px; height: 17px; accent-color: #3498db; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #3498db; outline-offset: 2px; }
+input:disabled, select:disabled { background: #f3f5f7; color: #657589; }
+button { min-height: 39px; padding: 9px 16px; border-radius: 7px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+.secundario { border: 1px solid #d6e0e8; background: #ecf0f1; color: #2c3e50; }
+.secundario:hover:not(:disabled) { background: #dfe6e9; }
+.primario { border: 1px solid #3498db; background: #3498db; color: #fff; }
+.primario:hover:not(:disabled) { background: #2980b9; }
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.estado { padding: 11px 14px; border-radius: 7px; background: #e8f4eb; color: #235c39 !important; font-weight: 600; }
+.estado.bloqueado { background: #edf2f8; color: #31516e !important; }
+.panel .nota { margin-top: 15px; margin-bottom: 0; }
+.panel .aviso { color: #815a1a; }
+.alerta { padding: 12px 16px; margin: 0 0 14px; border-radius: 7px; line-height: 1.45; }
+.error { background: #fff0ee; color: #a32318; }
+.exito { background: #e8f7ef; color: #13643a; }
+@media (max-width: 720px) { .pagina { padding: 18px 14px 36px; } .cabecera, .panel { padding: 18px 16px; } .campos .campo { flex-basis: 100%; } .acciones button { width: 100%; } }

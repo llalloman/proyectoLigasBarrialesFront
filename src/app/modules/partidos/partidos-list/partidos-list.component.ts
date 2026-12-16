@@ -46,6 +46,7 @@ export class PartidosListComponent implements OnInit {
   selectedJornada: number | null = null;
   fechaDesde = '';
   fechaHasta = '';
+  ordenVisual: 'jornada' | 'fecha_asc' | 'fecha_desc' = 'jornada';
   filtroRapidoEstado: 'todos' | 'pendientes' | 'en_juego' | 'jugado' | 'suspendido' = 'todos';
 
   // Paginación de jornadas
@@ -55,7 +56,7 @@ export class PartidosListComponent implements OnInit {
 
   // Modal resultado
   resultadoModal: { visible: boolean; partido: Partido | null } = { visible: false, partido: null };
-  resultadoForm: RegistrarResultadoDto = { golesLocal: 0, golesVisitante: 0, sancionado: 'ninguno' };
+  resultadoForm: RegistrarResultadoDto = { golesLocal: 0, golesVisitante: 0, sancionado: 'ninguno', puntosAnulados: 'ninguno' };
   savingResultado = false;
   /** Protección visual temporal; se restablece al recargar el listado. */
   private partidosDesbloqueados = new Set<number>();
@@ -82,22 +83,28 @@ export class PartidosListComponent implements OnInit {
     private exportService: PartidosExportService,
   ) {}
 
-  get puedeImagenJornada(): boolean { return !!(this.selectedCampeonatoId && this.selectedEtapa && this.selectedJornada); }
   exportarPdf(): void { this.exportService.pdf(this.datosExport()); }
   exportarExcel(): void { this.exportService.excel(this.datosExport()); }
   async exportarImagen(): Promise<void> {
     try {
-      await this.exportService.imagen({ ...this.datosExport(), partidos: this.partidosOrdenadosParaImagen() });
-    } catch { this.errorMessage = 'No se pudo generar la imagen.'; }
+      this.errorMessage = '';
+      await this.exportService.imagen(this.datosExport());
+    } catch (error) { this.errorMessage = error instanceof Error ? error.message : 'No se pudo generar la imagen.'; }
   }
-  private datosExport() { const liga = this.ligas.find(l => l.id === this.selectedLigaId); return { liga: liga?.nombre ?? 'Liga Barrial', ligaImagen: liga?.imagen, campeonato: this.campeonatos.find(c => c.id === this.selectedCampeonatoId)?.nombre ?? '', categoria: this.categorias.find(c => c.id === this.selectedCategoriaId)?.nombre ?? 'Todas', etapa: this.selectedEtapa || 'Todas', jornada: this.selectedJornada, partidos: this.partidosFiltrados }; }
-  private partidosOrdenadosParaImagen(): Partido[] {
-    return [...this.partidosFiltrados].sort((a, b) => {
-      const fechaHora = (partido: Partido) => partido.fechaPartido
-        ? `${partido.fechaPartido}T${partido.horaPartido ?? '23:59'}`
-        : '9999-12-31T23:59';
-      return fechaHora(a).localeCompare(fechaHora(b));
-    });
+  private datosExport() { const liga = this.ligas.find(l => l.id === this.selectedLigaId); return { liga: liga?.nombre ?? 'Liga Barrial', ligaImagen: liga?.imagen, campeonato: this.campeonatos.find(c => c.id === this.selectedCampeonatoId)?.nombre ?? '', categoria: this.categorias.find(c => c.id === this.selectedCategoriaId)?.nombre ?? 'Todas', etapa: this.selectedEtapa || 'Todas', jornada: this.selectedJornada, fechaDesde: this.fechaDesde, fechaHasta: this.fechaHasta, partidos: this.partidosEnOrdenVisible }; }
+  private compararFechaHora(a: Partido, b: Partido, descendente = false): number {
+    const fechaA = a.fechaPartido ? String(a.fechaPartido).slice(0, 10) : '';
+    const fechaB = b.fechaPartido ? String(b.fechaPartido).slice(0, 10) : '';
+    if (!fechaA || !fechaB) return fechaA ? -1 : fechaB ? 1 : a.id - b.id;
+    const claveA = `${fechaA}T${a.horaPartido ?? '00:00'}`;
+    const claveB = `${fechaB}T${b.horaPartido ?? '00:00'}`;
+    return (descendente ? -1 : 1) * claveA.localeCompare(claveB) || a.id - b.id;
+  }
+
+  get partidosEnOrdenVisible(): Partido[] {
+    return [...this.partidosFiltrados].sort((a, b) => this.ordenVisual === 'jornada'
+      ? a.jornada - b.jornada || this.compararFechaHora(a, b)
+      : this.compararFechaHora(a, b, this.ordenVisual === 'fecha_desc'));
   }
 
   ngOnInit(): void {
@@ -112,6 +119,7 @@ export class PartidosListComponent implements OnInit {
       if (params['volverJornada']) this.selectedJornada = +params['volverJornada'];
       if (params['volverFechaDesde']) this.fechaDesde = params['volverFechaDesde'];
       if (params['volverFechaHasta']) this.fechaHasta = params['volverFechaHasta'];
+      if (params['volverOrden'] === 'fecha_asc' || params['volverOrden'] === 'fecha_desc') this.ordenVisual = params['volverOrden'];
       if (params['volverEstado']) this.filtroRapidoEstado = params['volverEstado'];
       if (params['volverJornadasPorPagina']) this.jornadasPerPage = +params['volverJornadasPorPagina'];
       this.paginaRetornoPendiente = params['volverPagina'] ? +params['volverPagina'] : null;
@@ -259,6 +267,16 @@ export class PartidosListComponent implements OnInit {
 
   get partidosPorJornada(): Map<number, Partido[]> {
     const mapa = new Map<number, Partido[]>();
+    if (this.ordenVisual !== 'jornada') {
+      let fechaAnterior: string | null = null;
+      let grupo = 0;
+      this.partidosEnOrdenVisible.forEach(partido => {
+        const fecha = partido.fechaPartido ? String(partido.fechaPartido).slice(0, 10) : '';
+        if (fecha !== fechaAnterior) { grupo++; fechaAnterior = fecha; mapa.set(grupo, []); }
+        mapa.get(grupo)!.push(partido);
+      });
+      return mapa;
+    }
     this.partidosFiltrados.forEach((p) => {
       const list = mapa.get(p.jornada) ?? [];
       list.push(p);
@@ -279,7 +297,15 @@ export class PartidosListComponent implements OnInit {
   }
 
   get jornadasOrdenadas(): number[] {
-    return [...this.partidosPorJornada.keys()].sort((a, b) => a - b);
+    const grupos = [...this.partidosPorJornada.keys()];
+    return this.ordenVisual === 'jornada' ? grupos.sort((a, b) => a - b) : grupos;
+  }
+
+  etiquetaFechaGrupo(grupo: number): string {
+    const fecha = this.partidosPorJornada.get(grupo)?.[0]?.fechaPartido;
+    if (!fecha) return 'Sin fecha';
+    const valor = String(fecha).slice(0, 10);
+    return `${valor.slice(8, 10)}/${valor.slice(5, 7)}/${valor.slice(0, 4)}`;
   }
 
   // ── Paginación de jornadas ──
@@ -314,6 +340,7 @@ export class PartidosListComponent implements OnInit {
       volverJornada: this.selectedJornada,
       volverFechaDesde: this.fechaDesde || null,
       volverFechaHasta: this.fechaHasta || null,
+      volverOrden: this.ordenVisual === 'jornada' ? null : this.ordenVisual,
       volverEstado: this.filtroRapidoEstado === 'todos' ? null : this.filtroRapidoEstado,
       volverPagina: this.currentJornadaPage,
       volverJornadasPorPagina: this.jornadasPerPage,
@@ -322,7 +349,8 @@ export class PartidosListComponent implements OnInit {
 
   // ===== Resultado =====
   partidoEstaBloqueado(partido: Partido): boolean {
-    return partido.estado === 'jugado' && !this.partidosDesbloqueados.has(partido.id);
+    return (partido.noPresentacion && partido.noPresentacion !== 'ninguno')
+      || (partido.estado === 'jugado' && !this.partidosDesbloqueados.has(partido.id));
   }
 
   desbloquearCorreccion(partido: Partido): void {
@@ -346,6 +374,9 @@ export class PartidosListComponent implements OnInit {
       bonificacionVisitante: partido.bonificacionVisitante ?? 0,
       observaciones: partido.observaciones ?? '',
       sancionado: partido.sancionado ?? 'ninguno',
+      puntosAnulados: partido.puntosAnulados ?? 'ninguno',
+      motivoAnulacionPuntos: partido.motivoAnulacionPuntos ?? '',
+      referenciaResolucionPuntos: partido.referenciaResolucionPuntos ?? '',
       resultadoAdministrativoPorExpulsion: partido.resultadoAdministrativoPorExpulsion ?? false,
     };
     // Resetear autores de goles
@@ -416,6 +447,25 @@ export class PartidosListComponent implements OnInit {
     this.jugadoresVisitante = [];
   }
 
+  cambiarSancionAdministrativa(valor: 'ninguno' | 'local' | 'visitante'): void {
+    this.resultadoForm.sancionado = valor;
+    if (this.resultadoForm.sancionado !== 'ninguno') {
+      this.resultadoForm.puntosAnulados = 'ninguno';
+      this.resultadoForm.motivoAnulacionPuntos = '';
+      this.resultadoForm.referenciaResolucionPuntos = '';
+    } else {
+      this.resultadoForm.resultadoAdministrativoPorExpulsion = false;
+    }
+  }
+
+  cambiarPuntosAnulados(valor: 'ninguno' | 'local' | 'visitante' | 'ambos'): void {
+    this.resultadoForm.puntosAnulados = valor;
+    if (this.resultadoForm.puntosAnulados !== 'ninguno') {
+      this.resultadoForm.sancionado = 'ninguno';
+      this.resultadoForm.resultadoAdministrativoPorExpulsion = false;
+    }
+  }
+
   guardarResultado(): void {
     if (!this.resultadoModal.partido) return;
     this.errorResultado = '';
@@ -423,6 +473,10 @@ export class PartidosListComponent implements OnInit {
 
     if (this.hayDescuadreAutores) {
       this.errorResultado = this.mensajeDescuadreAutores;
+      return;
+    }
+    if (this.resultadoForm.puntosAnulados !== 'ninguno' && !this.resultadoForm.motivoAnulacionPuntos?.trim()) {
+      this.errorResultado = 'Indica el motivo de la resolución que anula los puntos.';
       return;
     }
 

@@ -127,7 +127,8 @@ export class ActaPartidoComponent implements OnInit {
   }
 
   get planillaEstaBloqueada(): boolean {
-    return this.partido?.estado === 'jugado' && !this.plantillaCorreccionDesbloqueada;
+    return (this.partido?.noPresentacion && this.partido.noPresentacion !== 'ninguno')
+      || (this.partido?.estado === 'jugado' && !this.plantillaCorreccionDesbloqueada);
   }
 
   desbloquearCorreccionPlanilla(): void {

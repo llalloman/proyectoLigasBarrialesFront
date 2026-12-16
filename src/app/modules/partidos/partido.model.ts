@@ -21,7 +21,11 @@ export interface Partido {
   bonificacionLocal?: number;
   bonificacionVisitante?: number;
   sancionado?: 'ninguno' | 'local' | 'visitante';
+  puntosAnulados?: 'ninguno' | 'local' | 'visitante' | 'ambos';
+  motivoAnulacionPuntos?: string | null;
+  referenciaResolucionPuntos?: string | null;
   resultadoAdministrativoPorExpulsion?: boolean;
+  noPresentacion?: 'ninguno' | 'local' | 'visitante' | 'ambos';
   observaciones?: string;
   activo: boolean;
   creadoEn: string;
@@ -60,6 +64,9 @@ export interface RegistrarResultadoDto {
   bonificacionVisitante?: number;
   observaciones?: string;
   sancionado?: 'ninguno' | 'local' | 'visitante';
+  puntosAnulados?: 'ninguno' | 'local' | 'visitante' | 'ambos';
+  motivoAnulacionPuntos?: string;
+  referenciaResolucionPuntos?: string;
   resultadoAdministrativoPorExpulsion?: boolean;
   /** Lista de autores de goles. Opcional: si no se envía, el marcador se guarda sin detalle. */
   autoresGoles?: AutorGolDto[];

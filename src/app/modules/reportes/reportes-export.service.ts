@@ -2,12 +2,280 @@ import { Injectable } from '@angular/core';
 import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 import * as XLSX from 'xlsx';
-import { ReporteCampeonato, ReporteEquipo, ReporteJugador } from './reportes.model';
+import { ReporteCampeonato, ReporteEquipo, ReporteJugador, ReporteTendencias } from './reportes.model';
+import { ComparativaEtapas } from './reportes-comparativa';
+import { ComparativaCampeonatos } from './reportes-comparativa-campeonatos';
 
 (pdfMake as any).vfs = pdfFonts;
 
 @Injectable({ providedIn: 'root' })
 export class ReportesExportService {
+  descargarComparativaCampeonatosPdf(comparativa: ComparativaCampeonatos): void {
+    const a = comparativa.campeonatoA;
+    const b = comparativa.campeonatoB;
+    const nombreA = a.contexto.campeonatoNombre;
+    const nombreB = b.contexto.campeonatoNombre;
+    const encabezadoA = `${nombreA}\n${a.contexto.categoriaNombre}`;
+    const encabezadoB = `${nombreB}\n${b.contexto.categoriaNombre}`;
+    const resumen = [
+      ['Partidos jugados', a.resumen.partidosJugados, b.resumen.partidosJugados],
+      ['Partidos pendientes', a.resumen.partidosPendientes, b.resumen.partidosPendientes],
+      ['Goles', a.resumen.totalGoles, b.resumen.totalGoles],
+      ['Goles por partido', a.resumen.partidosJugados ? this.numero(a.resumen.promedioGoles) : '—',
+        b.resumen.partidosJugados ? this.numero(b.resumen.promedioGoles) : '—'],
+      ['Avance', `${this.numero(a.resumen.porcentajeAvance)}%`, `${this.numero(b.resumen.porcentajeAvance)}%`],
+    ];
+    const equipos = comparativa.equipos.map((equipo) => [
+      equipo.equipoNombre,
+      this.textoEquipoComparado(equipo.etapaA, equipo.golesPorPartidoA, equipo.golesContraPorPartidoA, equipo.victoriasPorcentajeA),
+      this.textoEquipoComparado(equipo.etapaB, equipo.golesPorPartidoB, equipo.golesContraPorPartidoB, equipo.victoriasPorcentajeB),
+      equipo.diferenciaVictoriasPorcentaje === null || equipo.diferenciaGolesPorPartido === null || equipo.diferenciaGolesContraPorPartido === null
+        ? 'No comparable aún'
+        : `Victorias: ${this.numeroConSigno(equipo.diferenciaVictoriasPorcentaje)} puntos porcentuales\nGoles a favor / partido: ${this.numeroConSigno(equipo.diferenciaGolesPorPartido)}\nGoles en contra / partido: ${this.numeroConSigno(equipo.diferenciaGolesContraPorPartido)}`,
+    ]);
+    const documento: any = {
+      pageOrientation: 'landscape', pageMargins: [30, 30, 30, 30],
+      content: [
+        { text: 'COMPARATIVA ENTRE CAMPEONATOS', style: 'title', alignment: 'center' },
+        { text: a.contexto.ligaNombre, alignment: 'center', margin: [0, 4, 0, 3] },
+        { text: `${nombreA} (${a.contexto.categoriaNombre}) frente a ${nombreB} (${b.contexto.categoriaNombre})`, alignment: 'center', margin: [0, 0, 0, 12] },
+        { text: 'Resumen deportivo', style: 'section' },
+        this.tabla(['Indicador', encabezadoA, encabezadoB], resumen, ['*', 160, 160]),
+        a.resumen.partidosPendientes || b.resumen.partidosPendientes
+          ? { text: 'Uno o ambos campeonatos tienen partidos pendientes; los promedios pueden cambiar.', color: '#765500', margin: [0, 3, 0, 8] } : {},
+        { text: 'Rendimiento por equipo', style: 'section' },
+        this.tabla(['Equipo', encabezadoA, encabezadoB, 'Cambio B - A'], equipos, [105, '*', '*', 150]),
+        { text: 'No participó = sin partido en el fixture filtrado. Un equipo programado puede tener PJ 0. Se compara por ID de equipo, no por categoría. No incluye estados actuales de habilitación o sanción, puntos favorables ni tabla oficial.', fontSize: 7, color: '#64788a', margin: [0, 8, 0, 0] },
+        { text: `Generado el ${this.fechaActual()}`, style: 'footer' },
+      ],
+      styles: this.estilosDocumento(), defaultStyle: { fontSize: 8, color: '#263746' },
+    };
+    pdfMake.createPdf(documento).download(this.archivoEntidad('COMPARATIVA_CAMPEONATOS', `${nombreA}_${nombreB}`, a.contexto.ligaNombre, 'pdf'));
+  }
+
+  descargarComparativaCampeonatosExcel(comparativa: ComparativaCampeonatos): void {
+    const a = comparativa.campeonatoA;
+    const b = comparativa.campeonatoB;
+    const nombreA = a.contexto.campeonatoNombre;
+    const nombreB = b.contexto.campeonatoNombre;
+    const libro = XLSX.utils.book_new();
+    const resumen = XLSX.utils.aoa_to_sheet([
+      ['COMPARATIVA ENTRE CAMPEONATOS'],
+      ['Liga', a.contexto.ligaNombre],
+      ['Campeonato A', nombreA], ['Categoría A', a.contexto.categoriaNombre],
+      ['Campeonato B', nombreB], ['Categoría B', b.contexto.categoriaNombre],
+      ['Generado el', this.fechaActual()], [],
+      ['Indicador', nombreA, nombreB, 'Diferencia B - A'],
+      ['Total de partidos', a.resumen.totalPartidos, b.resumen.totalPartidos, ''],
+      ['Partidos jugados', a.resumen.partidosJugados, b.resumen.partidosJugados, ''],
+      ['Pendientes', a.resumen.partidosPendientes, b.resumen.partidosPendientes, ''],
+      ['Goles', a.resumen.totalGoles, b.resumen.totalGoles, ''],
+      ['Goles por partido', a.resumen.partidosJugados ? a.resumen.promedioGoles : '', b.resumen.partidosJugados ? b.resumen.promedioGoles : '',
+        a.resumen.partidosJugados && b.resumen.partidosJugados ? Math.round((b.resumen.promedioGoles - a.resumen.promedioGoles) * 100) / 100 : 'No comparable aún'],
+      ['Avance (%)', a.resumen.porcentajeAvance, b.resumen.porcentajeAvance, ''], [],
+      ['Nota', 'Una temporada incompleta puede cambiar sus promedios. Los totales se muestran como contexto, no como mejora directa.'],
+      ['Nota', 'No incluye habilitaciones y sanciones activas, puntos favorables ni tabla oficial.'],
+    ]);
+    resumen['!cols'] = [{ wch: 34 }, { wch: 45 }, { wch: 45 }, { wch: 28 }];
+    XLSX.utils.book_append_sheet(libro, resumen, 'Resumen');
+    const equipos = XLSX.utils.aoa_to_sheet([
+      ['RENDIMIENTO POR EQUIPO'],
+      [`A: ${nombreA} - ${a.contexto.categoriaNombre}`, `B: ${nombreB} - ${b.contexto.categoriaNombre}`], [],
+      ['Equipo', 'PJ A', 'Victorias % A', 'GF/partido A', 'GC/partido A', 'PJ B', 'Victorias % B', 'GF/partido B', 'GC/partido B', 'Cambio victorias (pp)', 'Cambio GF/partido', 'Cambio GC/partido'],
+      ...comparativa.equipos.map((equipo) => [
+        equipo.equipoNombre,
+        equipo.etapaA?.pj ?? 'No participó', equipo.victoriasPorcentajeA ?? '', equipo.golesPorPartidoA ?? '', equipo.golesContraPorPartidoA ?? '',
+        equipo.etapaB?.pj ?? 'No participó', equipo.victoriasPorcentajeB ?? '', equipo.golesPorPartidoB ?? '', equipo.golesContraPorPartidoB ?? '',
+        equipo.diferenciaVictoriasPorcentaje ?? '', equipo.diferenciaGolesPorPartido ?? '', equipo.diferenciaGolesContraPorPartido ?? '',
+      ]),
+    ]);
+    equipos['!cols'] = [{ wch: 32 }, ...Array(11).fill({ wch: 25 })];
+    XLSX.utils.book_append_sheet(libro, equipos, 'Equipos');
+    const detalle = XLSX.utils.aoa_to_sheet([
+      ['TOTALES POR EQUIPO'],
+      [`A: ${nombreA} - ${a.contexto.categoriaNombre}`, `B: ${nombreB} - ${b.contexto.categoriaNombre}`], [],
+      ['Equipo', 'Ganados A', 'Empatados A', 'Perdidos A', 'GF A', 'GC A', 'DG A', 'Ganados B', 'Empatados B', 'Perdidos B', 'GF B', 'GC B', 'DG B'],
+      ...comparativa.equipos.map((equipo) => [
+        equipo.equipoNombre,
+        equipo.etapaA?.pg ?? '', equipo.etapaA?.pe ?? '', equipo.etapaA?.pp ?? '', equipo.etapaA?.gf ?? '', equipo.etapaA?.gc ?? '', equipo.etapaA?.dg ?? '',
+        equipo.etapaB?.pg ?? '', equipo.etapaB?.pe ?? '', equipo.etapaB?.pp ?? '', equipo.etapaB?.gf ?? '', equipo.etapaB?.gc ?? '', equipo.etapaB?.dg ?? '',
+      ]),
+    ]);
+    detalle['!cols'] = [{ wch: 32 }, ...Array(12).fill({ wch: 18 })];
+    XLSX.utils.book_append_sheet(libro, detalle, 'Detalle equipos');
+    XLSX.writeFile(libro, this.archivoEntidad('COMPARATIVA_CAMPEONATOS', `${nombreA}_${nombreB}`, a.contexto.ligaNombre, 'xlsx'));
+  }
+
+  descargarTendenciasPdf(reporte: ReporteTendencias): void {
+    const esEquipo = !!reporte.contexto.equipoId;
+    const encabezados = esEquipo
+      ? ['Jornada', 'Jugados', 'Pendientes', 'G / E / P', 'Favor', 'Contra', 'Victorias acum.']
+      : ['Jornada', 'Jugados', 'Pendientes', 'Goles', 'Goles/partido', 'Goles acum.'];
+    const filas = reporte.jornadas.map((fila) => esEquipo
+      ? [fila.jornada, fila.jugados, fila.pendientes, `${fila.pg} / ${fila.pe} / ${fila.pp}`, fila.gf, fila.gc,
+        fila.victoriasAcumuladasPorcentaje === null ? '—' : `${this.numero(fila.victoriasAcumuladasPorcentaje)}%`]
+      : [fila.jornada, fila.jugados, fila.pendientes, fila.goles,
+        fila.promedioGoles === null ? '—' : this.numero(fila.promedioGoles), fila.golesAcumulados]);
+    const documento: any = {
+      pageOrientation: 'landscape',
+      pageMargins: [30, 30, 30, 30],
+      content: [
+        { text: 'TENDENCIAS POR JORNADA', style: 'title', alignment: 'center' },
+        { text: `${reporte.contexto.ligaNombre} · ${reporte.contexto.campeonatoNombre}`, alignment: 'center', margin: [0, 4, 0, 2] },
+        { text: `${reporte.contexto.categoriaNombre} · ${this.etapa(reporte.contexto.etapa)} · ${reporte.contexto.equipoNombre ?? 'Todos los equipos'}`,
+          alignment: 'center', margin: [0, 0, 0, 12] },
+        { text: 'Agrupado por jornada del fixture, no por fecha calendario. Pendientes excluidos de promedios y porcentaje de victorias.',
+          color: '#526a7e', margin: [0, 0, 0, 10] },
+        this.tabla(encabezados, filas, esEquipo ? [55, 60, 65, 75, 55, 55, '*'] : [75, 75, 85, 85, '*', 85]),
+        { text: `Generado el ${this.fechaActual()}`, style: 'footer' },
+      ],
+      styles: this.estilosDocumento(),
+      defaultStyle: { fontSize: 8, color: '#263746' },
+    };
+    pdfMake.createPdf(documento).download(this.archivoEntidad('TENDENCIAS', `${this.etapa(reporte.contexto.etapa)}_${reporte.contexto.equipoNombre ?? reporte.contexto.categoriaNombre}`, reporte.contexto.campeonatoNombre, 'pdf'));
+  }
+
+  descargarTendenciasExcel(reporte: ReporteTendencias): void {
+    const esEquipo = !!reporte.contexto.equipoId;
+    const libro = XLSX.utils.book_new();
+    const hoja = XLSX.utils.aoa_to_sheet([
+      ['TENDENCIAS POR JORNADA'],
+      ['Liga', reporte.contexto.ligaNombre],
+      ['Campeonato', reporte.contexto.campeonatoNombre],
+      ['Categoría', reporte.contexto.categoriaNombre],
+      ['Etapa', this.etapa(reporte.contexto.etapa)],
+      ['Equipo', reporte.contexto.equipoNombre ?? 'Todos los equipos'],
+      ['Generado el', this.fechaActual()],
+      ['Nota', 'Agrupado por jornada del fixture, no por fecha calendario. Los pendientes no entran en promedios.'],
+      [],
+      esEquipo
+        ? ['Jornada', 'Partidos', 'Jugados', 'Pendientes', 'Cancelados', 'Ganados', 'Empatados', 'Perdidos',
+          'Goles a favor', 'Goles en contra', 'Favor/partido', 'Contra/partido', 'Victorias acumuladas %', 'Jugados acumulados']
+        : ['Jornada', 'Partidos', 'Jugados', 'Pendientes', 'Cancelados', 'Goles', 'Goles/partido', 'Goles acumulados', 'Jugados acumulados'],
+      ...reporte.jornadas.map((fila) => esEquipo
+        ? [fila.jornada, fila.partidos, fila.jugados, fila.pendientes, fila.cancelados, fila.pg, fila.pe, fila.pp,
+          fila.gf, fila.gc, fila.golesFavorPorPartido ?? '', fila.golesContraPorPartido ?? '',
+          fila.victoriasAcumuladasPorcentaje ?? '', fila.jugadosAcumulados]
+        : [fila.jornada, fila.partidos, fila.jugados, fila.pendientes, fila.cancelados, fila.goles,
+          fila.promedioGoles ?? '', fila.golesAcumulados, fila.jugadosAcumulados]),
+    ]);
+    hoja['!cols'] = [{ wch: 25 }, ...Array(esEquipo ? 13 : 8).fill({ wch: 24 })];
+    XLSX.utils.book_append_sheet(libro, hoja, 'Jornadas');
+    XLSX.writeFile(libro, this.archivoEntidad('TENDENCIAS', `${this.etapa(reporte.contexto.etapa)}_${reporte.contexto.equipoNombre ?? reporte.contexto.categoriaNombre}`, reporte.contexto.campeonatoNombre, 'xlsx'));
+  }
+
+  descargarComparativaPdf(comparativa: ComparativaEtapas): void {
+    const a = comparativa.etapaA;
+    const b = comparativa.etapaB;
+    const nombreA = this.etapa(a.contexto.etapa);
+    const nombreB = this.etapa(b.contexto.etapa);
+    const resumen = [
+      ['Partidos jugados', a.resumen.partidosJugados, b.resumen.partidosJugados],
+      ['Partidos pendientes', a.resumen.partidosPendientes, b.resumen.partidosPendientes],
+      ['Goles', a.resumen.totalGoles, b.resumen.totalGoles],
+      ['Goles por partido', this.numero(a.resumen.promedioGoles), this.numero(b.resumen.promedioGoles)],
+      ['Avance', `${this.numero(a.resumen.porcentajeAvance)}%`, `${this.numero(b.resumen.porcentajeAvance)}%`],
+    ];
+    const equipos = comparativa.equipos.map((equipo) => [
+      equipo.equipoNombre,
+      this.textoEquipoComparado(equipo.etapaA, equipo.golesPorPartidoA, equipo.golesContraPorPartidoA, equipo.victoriasPorcentajeA),
+      this.textoEquipoComparado(equipo.etapaB, equipo.golesPorPartidoB, equipo.golesContraPorPartidoB, equipo.victoriasPorcentajeB),
+      equipo.diferenciaGolesPorPartido === null || equipo.diferenciaGolesContraPorPartido === null || equipo.diferenciaVictoriasPorcentaje === null
+        ? 'No comparable aún'
+        : `Victorias: ${this.numeroConSigno(equipo.diferenciaVictoriasPorcentaje)} puntos porcentuales\nGoles a favor / partido: ${this.numeroConSigno(equipo.diferenciaGolesPorPartido)}\nGoles en contra / partido: ${this.numeroConSigno(equipo.diferenciaGolesContraPorPartido)}`,
+    ]);
+    const incompleta = a.resumen.partidosPendientes > 0 || b.resumen.partidosPendientes > 0;
+    const documento: any = {
+      pageOrientation: 'landscape',
+      pageMargins: [30, 30, 30, 30],
+      content: [
+        { text: 'COMPARATIVA ENTRE ETAPAS', style: 'title', alignment: 'center' },
+        { text: `${a.contexto.ligaNombre} · ${a.contexto.campeonatoNombre} · ${a.contexto.categoriaNombre}`, alignment: 'center', margin: [0, 4, 0, 4] },
+        { text: `${nombreA} frente a ${nombreB}`, alignment: 'center', margin: [0, 0, 0, 12] },
+        { text: 'Resumen deportivo', style: 'section' },
+        this.tabla(['Indicador', nombreA, nombreB], resumen, ['*', 95, 95]),
+        incompleta ? { text: 'Una o ambas etapas tienen partidos pendientes; los promedios pueden cambiar.', color: '#765500', margin: [0, 3, 0, 8] } : {},
+        { text: 'Rendimiento por equipo', style: 'section' },
+        this.tabla(['Equipo', nombreA, nombreB, 'Cambio B - A'], equipos, [110, '*', '*', 155]),
+        { text: 'No participó = sin partido en el fixture de la etapa. Habilitados y sanciones activas no se comparan por ser estados actuales. No sustituye la tabla oficial ni incorpora puntos favorables.', fontSize: 7, color: '#64788a', margin: [0, 8, 0, 0] },
+        { text: `Generado el ${this.fechaActual()}`, style: 'footer' },
+      ],
+      styles: this.estilosDocumento(),
+      defaultStyle: { fontSize: 8, color: '#263746' },
+    };
+    pdfMake.createPdf(documento).download(this.archivoEntidad('COMPARATIVA', `${nombreA}_${nombreB}_${a.contexto.categoriaNombre}`, a.contexto.campeonatoNombre, 'pdf'));
+  }
+
+  descargarComparativaExcel(comparativa: ComparativaEtapas): void {
+    const a = comparativa.etapaA;
+    const b = comparativa.etapaB;
+    const libro = XLSX.utils.book_new();
+    const resumen = XLSX.utils.aoa_to_sheet([
+      ['COMPARATIVA ENTRE ETAPAS'],
+      ['Liga', a.contexto.ligaNombre],
+      ['Campeonato', a.contexto.campeonatoNombre],
+      ['Categoría', a.contexto.categoriaNombre],
+      ['Etapa A', this.etapa(a.contexto.etapa)],
+      ['Etapa B', this.etapa(b.contexto.etapa)],
+      ['Generado el', this.fechaActual()],
+      [],
+      ['Indicador', 'Etapa A', 'Etapa B', 'Diferencia B - A'],
+      ['Total de partidos', a.resumen.totalPartidos, b.resumen.totalPartidos, b.resumen.totalPartidos - a.resumen.totalPartidos],
+      ['Partidos jugados', a.resumen.partidosJugados, b.resumen.partidosJugados, b.resumen.partidosJugados - a.resumen.partidosJugados],
+      ['Pendientes', a.resumen.partidosPendientes, b.resumen.partidosPendientes, b.resumen.partidosPendientes - a.resumen.partidosPendientes],
+      ['Goles', a.resumen.totalGoles, b.resumen.totalGoles, b.resumen.totalGoles - a.resumen.totalGoles],
+      ['Goles por partido', a.resumen.promedioGoles, b.resumen.promedioGoles,
+        a.resumen.partidosJugados && b.resumen.partidosJugados ? Math.round((b.resumen.promedioGoles - a.resumen.promedioGoles) * 100) / 100 : 'No comparable aún'],
+      ['Avance (%)', a.resumen.porcentajeAvance, b.resumen.porcentajeAvance, ''],
+      [],
+      ['Nota', 'Una etapa incompleta puede cambiar sus promedios y diferencias.'],
+      ['Nota', 'Habilitados y sanciones activas no se comparan por ser estados actuales.'],
+      ['Nota', 'Este reporte no sustituye la tabla oficial ni incorpora puntos favorables.'],
+    ]);
+    resumen['!cols'] = [{ wch: 34 }, { wch: 45 }, { wch: 24 }, { wch: 25 }];
+    XLSX.utils.book_append_sheet(libro, resumen, 'Resumen');
+
+    const equipos = XLSX.utils.aoa_to_sheet([
+      ['COMPARATIVA DE RENDIMIENTO POR EQUIPO'],
+      [`Etapa A: ${this.etapa(a.contexto.etapa)}`, `Etapa B: ${this.etapa(b.contexto.etapa)}`],
+      [],
+      ['Equipo', 'Partidos jugados A', 'Victorias % A', 'Goles a favor / partido A', 'Goles en contra / partido A',
+        'Partidos jugados B', 'Victorias % B', 'Goles a favor / partido B', 'Goles en contra / partido B',
+        'Cambio victorias (puntos porcentuales)', 'Cambio goles a favor / partido', 'Cambio goles en contra / partido'],
+      ...comparativa.equipos.map((equipo) => [
+        equipo.equipoNombre,
+        equipo.etapaA?.pj ?? 'No participó', equipo.victoriasPorcentajeA ?? '', equipo.golesPorPartidoA ?? '', equipo.golesContraPorPartidoA ?? '',
+        equipo.etapaB?.pj ?? 'No participó', equipo.victoriasPorcentajeB ?? '', equipo.golesPorPartidoB ?? '', equipo.golesContraPorPartidoB ?? '',
+        equipo.diferenciaVictoriasPorcentaje ?? '', equipo.diferenciaGolesPorPartido ?? '', equipo.diferenciaGolesContraPorPartido ?? '',
+      ]),
+    ]);
+    equipos['!cols'] = [{ wch: 32 }, ...Array(8).fill({ wch: 25 }), { wch: 38 }, { wch: 31 }, { wch: 32 }];
+    XLSX.utils.book_append_sheet(libro, equipos, 'Equipos');
+
+    const detalle = XLSX.utils.aoa_to_sheet([
+      ['TOTALES POR EQUIPO'],
+      [`Etapa A: ${this.etapa(a.contexto.etapa)}`, `Etapa B: ${this.etapa(b.contexto.etapa)}`],
+      [],
+      ['Equipo', 'Ganados A', 'Empatados A', 'Perdidos A', 'Goles a favor A', 'Goles en contra A', 'Diferencia de goles A',
+        'Ganados B', 'Empatados B', 'Perdidos B', 'Goles a favor B', 'Goles en contra B', 'Diferencia de goles B'],
+      ...comparativa.equipos.map((equipo) => [
+        equipo.equipoNombre,
+        equipo.etapaA?.pg ?? '', equipo.etapaA?.pe ?? '', equipo.etapaA?.pp ?? '', equipo.etapaA?.gf ?? '', equipo.etapaA?.gc ?? '', equipo.etapaA?.dg ?? '',
+        equipo.etapaB?.pg ?? '', equipo.etapaB?.pe ?? '', equipo.etapaB?.pp ?? '', equipo.etapaB?.gf ?? '', equipo.etapaB?.gc ?? '', equipo.etapaB?.dg ?? '',
+      ]),
+    ]);
+    detalle['!cols'] = [{ wch: 32 }, ...Array(12).fill({ wch: 22 })];
+    XLSX.utils.book_append_sheet(libro, detalle, 'Detalle equipos');
+    XLSX.writeFile(libro, this.archivoEntidad('COMPARATIVA', `${this.etapa(a.contexto.etapa)}_${this.etapa(b.contexto.etapa)}_${a.contexto.categoriaNombre}`, a.contexto.campeonatoNombre, 'xlsx'));
+  }
+
+  private textoEquipoComparado(equipo: ComparativaEtapas['equipos'][number]['etapaA'], golesPorPartido: number | null, golesContraPorPartido: number | null, victorias: number | null): string {
+    if (!equipo) return 'No participó';
+    return `Partidos jugados: ${equipo.pj}\nVictorias: ${victorias === null ? '—' : `${this.numero(victorias)}%`}\nGoles a favor / partido: ${golesPorPartido === null ? '—' : this.numero(golesPorPartido)}\nGoles en contra / partido: ${golesContraPorPartido === null ? '—' : this.numero(golesContraPorPartido)}\nDetalle: ${equipo.pg} ganados, ${equipo.pe} empatados, ${equipo.pp} perdidos · GF ${equipo.gf}, GC ${equipo.gc}, DG ${equipo.dg}`;
+  }
+
+  private numeroConSigno(valor: number): string { return `${valor > 0 ? '+' : ''}${this.numero(valor)}`; }
+
   descargarPdf(reporte: ReporteCampeonato): void {
     const resumen = reporte.resumen;
     const resumenBody = [
