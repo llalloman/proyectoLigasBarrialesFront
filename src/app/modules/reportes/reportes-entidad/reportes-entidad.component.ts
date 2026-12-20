@@ -286,6 +286,8 @@ export class ReportesEntidadComponent implements OnInit {
       lesionado: 'Lesionado',
       expulsado: 'Jugó y fue expulsado',
       sin_registro: 'Sin planilla',
+      asistio_sin_jugar: 'Asistió; no se disputó',
+      sin_asistencia_constatada: 'Sin asistencia constatada; no se disputó',
     };
     return etiquetas[estado] ?? estado;
   }

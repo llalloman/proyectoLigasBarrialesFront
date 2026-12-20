@@ -85,12 +85,31 @@
 
         <div class="alert alert-success" *ngIf="guardado">✅ Planilla guardada correctamente</div>
 
-        <div class="empty-state" *ngIf="filasLocal.length === 0 && filasVisitante.length === 0">
+        <section class="constatacion-no-presentacion" *ngIf="constatacion">
+          <h3>Constatación de asistencia — partido no disputado</h3>
+          <p>Estos jugadores se presentaron; no se registran como participantes del encuentro.</p>
+          <p *ngIf="constatacion.detalle">{{ constatacion.detalle }}</p>
+          <small *ngIf="constatacion.registradoEn">Registrado el {{ constatacion.registradoEn | date:'dd/MM/yyyy HH:mm' }} por {{ constatacion.registradoPorNombre || ('usuario #' + constatacion.registradoPor) }}</small>
+          <div class="constatacion-equipos">
+            <div>
+              <h4>{{ partido?.equipoLocal?.nombre }} · {{ constatacion.local.length }} presente(s)</h4>
+              <p *ngIf="!constatacion.local.length">Ningún jugador constatado.</p>
+              <ol><li *ngFor="let jugador of constatacion.local">#{{ jugador.numeroCancha ?? '—' }} · {{ jugador.nombre }}</li></ol>
+            </div>
+            <div>
+              <h4>{{ partido?.equipoVisitante?.nombre }} · {{ constatacion.visitante.length }} presente(s)</h4>
+              <p *ngIf="!constatacion.visitante.length">Ningún jugador constatado.</p>
+              <ol><li *ngFor="let jugador of constatacion.visitante">#{{ jugador.numeroCancha ?? '—' }} · {{ jugador.nombre }}</li></ol>
+            </div>
+          </div>
+        </section>
+
+        <div class="empty-state" *ngIf="!constatacion && filasLocal.length === 0 && filasVisitante.length === 0">
           <p>No se encontraron jugadores habilitados para este partido.</p>
           <small>Verificá que los equipos tengan jugadores habilitados en este campeonato/categoría.</small>
         </div>
 
-        <div class="planilla-grid" *ngIf="filasLocal.length > 0 || filasVisitante.length > 0">
+        <div class="planilla-grid" *ngIf="!constatacion && (filasLocal.length > 0 || filasVisitante.length > 0)">
 
           <div class="equipo-panel">
             <div class="equipo-header equipo-local">

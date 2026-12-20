@@ -107,7 +107,24 @@
     </div>
 
     <!-- ── TABLA DE JUGADORES: DOS COLUMNAS ──────────────────── -->
-    <div class="equipos-wrapper">
+    <div class="equipos-wrapper" *ngIf="constatacion">
+      <div class="equipo-bloque">
+        <div class="equipo-titulo">ASISTENCIA CONSTATADA: <strong>{{ equipoLocalNombre }}</strong></div>
+        <p>Presentes: {{ constatacion.local.length }}. Partido no disputado.</p>
+        <ol><li *ngFor="let jugador of constatacion.local">#{{ jugador.numeroCancha ?? '—' }} · {{ jugador.nombre }}</li></ol>
+        <p *ngIf="!constatacion.local.length">Ningún jugador constatado.</p>
+      </div>
+      <div class="equipo-bloque">
+        <div class="equipo-titulo">ASISTENCIA CONSTATADA: <strong>{{ equipoVisitanteNombre }}</strong></div>
+        <p>Presentes: {{ constatacion.visitante.length }}. Partido no disputado.</p>
+        <ol><li *ngFor="let jugador of constatacion.visitante">#{{ jugador.numeroCancha ?? '—' }} · {{ jugador.nombre }}</li></ol>
+        <p *ngIf="!constatacion.visitante.length">Ningún jugador constatado.</p>
+      </div>
+    </div>
+    <p *ngIf="constatacion">Resultado administrativo por no presentación: {{ partido?.golesLocal }}–{{ partido?.golesVisitante }}. {{ constatacion.detalle }}<br />
+      <span *ngIf="constatacion.registradoEn">Constatado el {{ constatacion.registradoEn | date:'dd/MM/yyyy HH:mm' }} por {{ constatacion.registradoPorNombre || ('usuario #' + constatacion.registradoPor) }}.</span>
+    </p>
+    <div class="equipos-wrapper" *ngIf="!constatacion">
 
       <!-- EQUIPO LOCAL -->
       <div class="equipo-bloque">

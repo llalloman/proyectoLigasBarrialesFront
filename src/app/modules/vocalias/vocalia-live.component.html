@@ -8,13 +8,21 @@
   <div class="alerta pendiente" *ngIf="pendienteEvento" role="status">Una novedad quedó sin confirmación. Revisa el historial antes de descartarla. <button (click)="reintentarEvento()" [disabled]="procesando">Reintentar</button><button (click)="descartarPendiente()" [disabled]="procesando">Descartar</button></div>
 
   <ng-container *ngIf="datos as d">
-    <header class="cabecera">
-      <div class="partido-info"><small>{{ d.campeonato.nombre }} · {{ d.partido.categoria?.nombre }} · Jornada {{ d.partido.jornada }}</small>
-        <h1><span class="nombre-equipo">{{ d.partido.equipoLocal?.nombre }}</span> <span class="marcador">{{ d.marcador.local }} : {{ d.marcador.visitante }}</span> <span class="nombre-equipo">{{ d.partido.equipoVisitante?.nombre }}</span></h1>
-        <p>{{ d.partido.fechaPartido | date:'dd/MM/yyyy' }} · {{ d.partido.horaPartido }} · {{ d.partido.cancha }}</p>
-      </div>
-      <div class="reloj" *ngIf="d.sesion"><small>{{ d.sesion.estado | titlecase }}</small><strong>{{ tiempo(relojVisible) }}</strong><small>{{ d.sesion.minutosPorTiempo }} + {{ d.sesion.minutosPorTiempo }} min</small></div>
-    </header>
+    <div class="cabeceras-fijas">
+      <header class="cabecera">
+        <div class="partido-info"><small>{{ d.campeonato.nombre }} · {{ d.partido.categoria?.nombre }} · Jornada {{ d.partido.jornada }}</small>
+          <h1><span class="nombre-equipo">{{ d.partido.equipoLocal?.nombre }}</span> <span class="marcador">{{ d.marcador.local }} : {{ d.marcador.visitante }}</span> <span class="nombre-equipo">{{ d.partido.equipoVisitante?.nombre }}</span></h1>
+          <p>{{ d.partido.fechaPartido | date:'dd/MM/yyyy' }} · {{ d.partido.horaPartido }} · {{ d.partido.cancha }}</p>
+        </div>
+        <div class="reloj" *ngIf="d.sesion"><small>{{ d.sesion.estado | titlecase }}</small><strong>{{ tiempo(relojVisible) }}</strong><small>{{ d.sesion.minutosPorTiempo }} + {{ d.sesion.minutosPorTiempo }} min</small></div>
+      </header>
+
+      <section class="panel resumen" *ngIf="d.sesion as sesion">
+        <div><strong>Vocalía asignada:</strong> {{ d.vocaliaProgramada?.equipoVocal?.nombre || d.vocaliaProgramada?.directivoNombre || 'No consta en programación' }}</div>
+        <div><strong>Operador actual:</strong> {{ sesion.operadorId ? (d.operadorNombre || 'Usuario #' + sesion.operadorId) : 'Sin asignar' }}</div>
+        <div><strong>Cambios:</strong> {{ d.partido.equipoLocal?.nombre }} {{ cambiosUsados(d.partido.equipoLocalId) }} / {{ sesion.maxCambios ?? '∞' }} · {{ d.partido.equipoVisitante?.nombre }} {{ cambiosUsados(d.partido.equipoVisitanteId) }} / {{ sesion.maxCambios ?? '∞' }}</div>
+      </section>
+    </div>
 
     <div class="alerta pendiente" *ngIf="d.partido.noPresentacion && d.partido.noPresentacion !== 'ninguno'">
       Resultado administrativo por no presentación: {{ d.partido.noPresentacion === 'ambos' ? 'ambos equipos' : nombreEquipo(d.partido.noPresentacion === 'local' ? d.partido.equipoLocalId : d.partido.equipoVisitanteId) }}.
@@ -48,12 +56,6 @@
     </section>
 
     <ng-container *ngIf="d.sesion as sesion">
-      <section class="panel resumen">
-        <div><strong>Vocalía asignada:</strong> {{ d.vocaliaProgramada?.equipoVocal?.nombre || d.vocaliaProgramada?.directivoNombre || 'No consta en programación' }}</div>
-        <div><strong>Operador actual:</strong> {{ sesion.operadorId ? ('Usuario #' + sesion.operadorId) : 'Sin asignar' }}</div>
-        <div><strong>Cambios:</strong> {{ d.partido.equipoLocal?.nombre }} {{ cambiosUsados(d.partido.equipoLocalId) }} / {{ sesion.maxCambios ?? '∞' }} · {{ d.partido.equipoVisitante?.nombre }} {{ cambiosUsados(d.partido.equipoVisitanteId) }} / {{ sesion.maxCambios ?? '∞' }}</div>
-      </section>
-
       <section class="panel" *ngIf="d.puedeAdministrar && sesion.estado !== 'cerrada'">
         <h2>Control y reemplazo del vocal</h2>
         <p>El operador necesita un usuario propio. Solo esa cuenta puede registrar novedades hasta que un directivo cambie el control.</p>
@@ -81,9 +83,9 @@
         <div class="acciones"><button (click)="guardarTitulares()" [disabled]="!puedeOperar || !titularesValidos">Guardar titulares</button>
         <button class="primario" (click)="reloj('iniciar')" [disabled]="!puedeOperar || !titularesGuardadosValidos || titularesSinGuardar">Iniciar primer tiempo</button></div>
         <p *ngIf="titularesSinGuardar && titularesValidos">Guarda los titulares antes de iniciar el partido.</p>
-        <div class="declaracion-ausencia" *ngIf="d.puedeAdministrar">
+        <div class="declaracion-ausencia" *ngIf="d.puedeAdministrar || d.tieneControl">
           <h3>¿Un equipo no completó el mínimo?</h3>
-          <p>Para constatar la asistencia, marca arriba a todos los jugadores aptos que realmente se presentaron. No necesitas guardar esos titulares. Solo el directivo puede confirmar la no presentación antes del inicio.</p>
+          <p>Para constatar la asistencia, marca arriba a todos los jugadores aptos que realmente se presentaron. No necesitas guardar esos titulares. El directivo o el operador autorizado con el control puede confirmar la no presentación antes del inicio.</p>
           <p *ngIf="noPresentacionCalculada === 'ninguno'">Ambos equipos tienen al menos {{ sesion.minTitulares }} jugadores marcados; no corresponde declarar no presentación.</p>
           <p *ngIf="noPresentacionCalculada !== 'ninguno'"><strong>Resultado previsto:</strong> {{ noPresentacionCalculada === 'local' ? '0–3 para el visitante' : noPresentacionCalculada === 'visitante' ? '3–0 para el local' : '0–0, sin puntos para ambos' }}.</p>
           <label>Constancia y motivo (mínimo 10 caracteres)<textarea [(ngModel)]="motivoNoPresentacion" rows="3" maxlength="450" placeholder="Hora de constatación y observaciones"></textarea></label>

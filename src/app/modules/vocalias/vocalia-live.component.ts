@@ -180,7 +180,7 @@ export class VocaliaLiveComponent implements OnInit, OnDestroy {
     this.ejecutar(this.service.titulares(this.partidoId, ids, this.version), 'Titulares guardados.');
   }
   declararNoPresentacion(): void {
-    if (!this.datos?.puedeAdministrar || this.noPresentacionCalculada === 'ninguno' || this.motivoNoPresentacion.trim().length < 10) return;
+    if (!(this.datos?.puedeAdministrar || this.datos?.tieneControl) || this.noPresentacionCalculada === 'ninguno' || this.motivoNoPresentacion.trim().length < 10) return;
     const presentes = Object.keys(this.titulares).filter(id => this.titulares[Number(id)]).map(Number);
     const resultado = this.noPresentacionCalculada === 'local' ? '0–3'
       : this.noPresentacionCalculada === 'visitante' ? '3–0' : '0–0, sin puntos para ambos';

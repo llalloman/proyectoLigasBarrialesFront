@@ -506,7 +506,7 @@ export class ReportesExportService {
         identidad,
         { text: `Goles ${reporte.resumen.goles} · Sanciones activas ${reporte.resumen.sancionesActivas} · Habilitaciones ${reporte.resumen.habilitaciones} · Transferencias ${reporte.resumen.transferencias}`, style: 'summary' },
         { text: 'Participacion y disciplina', style: 'section' },
-        { text: `Partidos del equipo ${reporte.participacion.resumen.partidosEquipo} · Jugo ${reporte.participacion.resumen.partidosJugados} · No jugo ${reporte.participacion.resumen.partidosNoJugados} · Participacion ${this.numero(reporte.participacion.resumen.porcentajeParticipacion)}% · Amarillas ${reporte.participacion.resumen.amarillas} · Rojas ${reporte.participacion.resumen.rojas} · Expulsiones ${reporte.participacion.resumen.expulsiones}`, style: 'summary' },
+        { text: `Partidos del equipo ${reporte.participacion.resumen.partidosEquipo} · Jugo ${reporte.participacion.resumen.partidosJugados} · No jugo ${reporte.participacion.resumen.partidosNoJugados}${reporte.participacion.resumen.asistenciasNoDisputadas ? ` · Asistio sin juego ${reporte.participacion.resumen.asistenciasNoDisputadas}` : ''} · Participacion ${this.numero(reporte.participacion.resumen.porcentajeParticipacion)}% · Amarillas ${reporte.participacion.resumen.amarillas} · Rojas ${reporte.participacion.resumen.rojas} · Expulsiones ${reporte.participacion.resumen.expulsiones}`, style: 'summary' },
         { text: `No convocado ${reporte.participacion.resumen.noConvocado} · Ausente ${reporte.participacion.resumen.ausencias} · Suspendido ${reporte.participacion.resumen.suspendido} · Lesionado ${reporte.participacion.resumen.lesionado} · Dobles amarillas ${reporte.participacion.resumen.doblesAmarillas} · Sin planilla ${reporte.participacion.resumen.sinRegistro}`, style: 'summary' },
         this.tabla(['FECHA', 'ETAPA/J.', 'RIVAL', 'PARTICIPACION', 'GOLES', 'TA', 'TR', 'EXP.'], reporte.participacion.detalle.map(i => [this.formatearFecha(i.fecha), `${this.etapa(i.etapa)} J${i.jornada}`, i.rivalNombre, this.estadoParticipacion(i.estado), i.goles, i.amarillas, i.rojas, i.expulsado ? 'Si' : 'No']), [55, 75, '*', 75, 35, 28, 28, 32]),
         { text: 'Linea de tiempo', style: 'section' },
@@ -536,6 +536,7 @@ export class ReportesExportService {
       ['Partidos del equipo', reporte.participacion.resumen.partidosEquipo],
       ['Partidos con planilla', reporte.participacion.resumen.partidosConRegistro],
       ['Jugo', reporte.participacion.resumen.partidosJugados],
+      ...(reporte.participacion.resumen.asistenciasNoDisputadas ? [['Asistio sin juego', reporte.participacion.resumen.asistenciasNoDisputadas]] : []),
       ['No jugo', reporte.participacion.resumen.partidosNoJugados],
       ['Sin planilla', reporte.participacion.resumen.sinRegistro],
       ['No convocado', reporte.participacion.resumen.noConvocado],
@@ -592,6 +593,8 @@ export class ReportesExportService {
       lesionado: 'Lesionado',
       expulsado: 'Jugo y fue expulsado',
       sin_registro: 'Sin planilla',
+      asistio_sin_jugar: 'Asistio; no se disputo',
+      sin_asistencia_constatada: 'Sin asistencia constatada; no se disputo',
     };
     return etiquetas[estado] ?? estado;
   }

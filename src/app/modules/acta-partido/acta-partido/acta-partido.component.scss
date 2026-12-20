@@ -9,6 +9,19 @@ $text-gray:     #7f8c8d;
 $border:        #dee2e6;
 $bg-light:      #f8f9fa;
 
+.constatacion-no-presentacion {
+  background: #f3f8ff;
+  border: 1px solid #adc9e9;
+  border-left: 4px solid #2980b9;
+  border-radius: 7px;
+  padding: 1rem;
+  margin: 1rem 0;
+  h3, h4 { margin: 0 0 0.5rem; }
+  p { margin: 0.3rem 0 0.7rem; }
+  ol { margin: 0.4rem 0; padding-left: 1.5rem; }
+  .constatacion-equipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+}
+
 // ── Contenedor principal ─────────────────────────────────────────────────────
 .page-container {
   min-height: 100vh;

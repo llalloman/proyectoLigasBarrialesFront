@@ -270,6 +270,7 @@
 
   &.guardada { background: #d5f5e3; color: #1e8449; }
   &.pendiente { background: #fef3cd; color: #8a6500; }
+  &.no-presentacion { background: #e8f0fc; color: #245383; }
 }
 
 .partido-equipos {
@@ -364,11 +365,27 @@
 
 .partido-acciones {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
   justify-content: flex-end;
   border-top: 1px solid #f0f0f0;
   padding-top: 0.6rem;
   margin-top: 0.25rem;
+}
+
+.resultado-administrativo-cerrado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.4rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.82rem;
+  line-height: normal;
 }
 
 .btn-accion {

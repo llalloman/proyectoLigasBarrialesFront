@@ -199,6 +199,7 @@ export interface ReporteJugador {
       partidosEquipo: number;
       partidosConRegistro: number;
       partidosJugados: number;
+      asistenciasNoDisputadas: number;
       partidosNoJugados: number;
       sinRegistro: number;
       noConvocado: number;
@@ -219,7 +220,7 @@ export interface ReporteJugador {
       equipoId: number;
       rivalId: number | null;
       rivalNombre: string;
-      estado: 'jugo' | 'no_jugo' | 'suspendido' | 'ausente' | 'lesionado' | 'expulsado' | 'sin_registro';
+      estado: 'jugo' | 'no_jugo' | 'suspendido' | 'ausente' | 'lesionado' | 'expulsado' | 'sin_registro' | 'asistio_sin_jugar' | 'sin_asistencia_constatada';
       dorsal: number | null;
       goles: number;
       amarillas: number;

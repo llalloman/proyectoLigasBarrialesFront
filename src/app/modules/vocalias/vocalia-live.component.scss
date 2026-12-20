@@ -11,6 +11,17 @@
 .volver a { color: #3278ad; text-decoration: none; font-weight: 600; }
 .volver a:hover { text-decoration: underline; }
 
+.cabeceras-fijas {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 8px 0 12px;
+  margin-bottom: 6px;
+  background: #f5f7fa;
+}
+.cabeceras-fijas .cabecera { margin-bottom: 12px; }
+.cabeceras-fijas .resumen { margin-bottom: 0; }
+
 .cabecera {
   display: flex;
   justify-content: space-between;
@@ -98,11 +109,23 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .exito { background: #e8f7ef; color: #13643a; }
 .pendiente { background: #fff5db; color: #604800; }
 
-@media (max-width: 900px) { .resumen { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .cabeceras-fijas .resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cabeceras-fijas .resumen > div:last-child { grid-column: 1 / -1; }
+}
 @media (max-width: 720px) {
   .pagina { padding: 18px 14px 36px; }
-  .cabecera { display: block; padding: 20px; }
-  .reloj { margin-top: 18px; padding: 15px 0 0; border-left: 0; border-top: 1px solid rgba(255,255,255,.22); text-align: left; }
+  .cabeceras-fijas { padding: 4px 0 8px; }
+  .cabeceras-fijas .cabecera { margin-bottom: 8px; }
+  .cabecera { gap: 10px; padding: 10px 12px; }
+  .partido-info > small, .partido-info > p { display: none; }
+  .cabecera h1 { gap: 4px 7px; margin: 0; font-size: .95rem; }
+  .reloj { flex: 0 0 auto; padding-left: 10px; font-size: .75rem; }
+  .reloj strong { font-size: 1.4rem; }
+  .reloj small:last-child { display: none; }
+  .cabeceras-fijas .resumen { gap: 6px; padding: 8px; font-size: .74rem; }
+  .cabeceras-fijas .resumen > div { padding: 6px 8px; }
+  .cabeceras-fijas .resumen strong { margin-bottom: 2px; }
   .dos-equipos { grid-template-columns: 1fr; }
   .panel { padding: 18px 16px; }
   .fila > label { flex-basis: 100%; }

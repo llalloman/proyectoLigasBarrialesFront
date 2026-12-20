@@ -110,6 +110,7 @@
         <h3>Participación y disciplina</h3>
         <div class="participation-summary">
           <article><span>Partidos del equipo</span><strong>{{ data.participacion.resumen.partidosEquipo }}</strong></article>
+          <article *ngIf="data.participacion.resumen.asistenciasNoDisputadas > 0"><span>Asistió (sin juego)</span><strong>{{ data.participacion.resumen.asistenciasNoDisputadas }}</strong></article>
           <article><span>Jugó</span><strong>{{ data.participacion.resumen.partidosJugados }}</strong></article>
           <article><span>No jugó</span><strong>{{ data.participacion.resumen.partidosNoJugados }}</strong></article>
           <article><span>Participación</span><strong>{{ data.participacion.resumen.porcentajeParticipacion | number:'1.0-2' }}%</strong></article>
@@ -123,7 +124,7 @@
           <article><span>Lesionado</span><strong>{{ data.participacion.resumen.lesionado }}</strong></article>
           <article><span>Sin planilla</span><strong>{{ data.participacion.resumen.sinRegistro }}</strong></article>
         </div>
-        <small>Solo considera partidos jugados por el equipo mientras la habilitación del jugador estuvo vigente en los filtros seleccionados.</small>
+        <small>Los indicadores deportivos consideran partidos disputados durante la habilitación vigente. Las asistencias a partidos no disputados se muestran aparte.</small>
         <div class="table-wrapper participation-table"><table><thead><tr><th>Fecha</th><th>Etapa/Jornada</th><th>Rival</th><th>Participación</th><th>#</th><th>Goles</th><th>TA</th><th>TR</th><th>Expulsión</th></tr></thead><tbody>
           <tr *ngFor="let item of data.participacion.detalle"><td>{{ item.fecha | date:'dd/MM/yyyy' }}</td><td>{{ nombreEtapa(item.etapa) }} · J{{ item.jornada }}</td><td>{{ item.rivalNombre }}</td><td><span class="badge" [class.active]="item.estado === 'jugo'" [class.danger]="item.estado === 'expulsado'">{{ estadoParticipacion(item.estado) }}</span></td><td>{{ item.dorsal || '-' }}</td><td>{{ item.goles }}</td><td>{{ item.amarillas }}</td><td>{{ item.rojas }}</td><td>{{ item.expulsado ? 'Sí' : 'No' }}</td></tr>
           <tr *ngIf="!data.participacion.detalle.length"><td colspan="9" class="empty">No existen partidos jugados aplicables al período y equipo seleccionados.</td></tr>

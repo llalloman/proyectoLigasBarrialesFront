@@ -219,8 +219,13 @@
               {{ partido.categoria?.nombre ?? 'Categoría' }} · {{ partido.etapa }} · Jornada {{ partido.jornada }}
             </div>
 
-            <div class="plantilla-indicador" [class.guardada]="partido.plantillaGuardada" [class.pendiente]="!partido.plantillaGuardada">
-              {{ partido.plantillaGuardada ? '✓ Plantilla guardada' : '○ Plantilla pendiente' }}
+            <div class="plantilla-indicador"
+              [class.no-presentacion]="partido.noPresentacion && partido.noPresentacion !== 'ninguno'"
+              [class.guardada]="(!partido.noPresentacion || partido.noPresentacion === 'ninguno') && partido.plantillaGuardada"
+              [class.pendiente]="(!partido.noPresentacion || partido.noPresentacion === 'ninguno') && !partido.plantillaGuardada">
+              {{ partido.noPresentacion && partido.noPresentacion !== 'ninguno'
+                ? 'No presentación registrada'
+                : partido.plantillaGuardada ? '✓ Plantilla guardada' : '○ Plantilla pendiente' }}
             </div>
 
             <!-- Equipos y marcador -->
@@ -299,6 +304,12 @@
               >
                 🔓
               </button>
+              <span *ngIf="partido.noPresentacion && partido.noPresentacion !== 'ninguno'"
+                class="resultado-administrativo-cerrado"
+                title="Resultado administrativo cerrado; no se corrige desde el formulario normal"
+                aria-label="Resultado administrativo cerrado">
+                🔒
+              </span>
               <button
                 *ngIf="permissions.canEditPartido() && partido.estado === 'jugado' && !partidoEstaBloqueado(partido)"
                 class="btn-accion btn-bloquear"
@@ -311,7 +322,7 @@
               <a *ngIf="permissions.canConsultarActa()" [routerLink]="['/partidos', partido.id, 'acta']" [queryParams]="parametrosRetornoActa()" class="btn-accion btn-acta">
                 📋 Acta
               </a>
-              <a *ngIf="permissions.canEditPartido() && (partido.estado === 'programado' || partido.estado === 'en_juego' || (partido.noPresentacion && partido.noPresentacion !== 'ninguno'))" [routerLink]="['/vocalias', partido.id]" [queryParams]="parametrosRetornoActa()" class="btn-accion btn-acta" title="Abrir vocalía en vivo">
+              <a *ngIf="permissions.canEditPartido() && (partido.estado === 'programado' || partido.estado === 'en_juego')" [routerLink]="['/vocalias', partido.id]" [queryParams]="parametrosRetornoActa()" class="btn-accion btn-acta" title="Abrir vocalía en vivo">
                 🎙️ Vocalía
               </a>
               <a *ngIf="permissions.canEditPartido() && !partidoEstaBloqueado(partido)" [routerLink]="['/partidos/editar', partido.id]" [queryParams]="parametrosRetornoActa()" class="btn-accion btn-editar">

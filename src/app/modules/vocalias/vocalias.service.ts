@@ -23,6 +23,7 @@ export interface DetalleVocalia {
   vocaliaProgramada: any | null;
   autorizaciones: Array<{ usuarioId: number; activo: boolean; tipo: string }>;
   marcador: { local: number; visitante: number };
+  operadorNombre: string | null;
   segundoActual: number; jugadores: JugadorVocalia[]; eventos: EventoVocalia[];
   puedeAdministrar: boolean; tieneControl: boolean;
 }

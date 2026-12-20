@@ -14,6 +14,7 @@ import {
 } from '../../../shared/components/searchable-select/searchable-select.component';
 import {
   ActaIncidencia,
+  ConstatacionNoPresentacion,
   ActaInformePartido,
   EstadoAlineacion,
   EstadoInforme,
@@ -52,6 +53,7 @@ export class ActaPartidoComponent implements OnInit {
   // ── Planilla ──────────────────────────────────────────────────────────────
   filasLocal: FilaAlineacion[] = [];
   filasVisitante: FilaAlineacion[] = [];
+  constatacion: ConstatacionNoPresentacion | null = null;
 
   loading = false;
   guardando = false;
@@ -168,8 +170,16 @@ export class ActaPartidoComponent implements OnInit {
     this.actaService.obtenerAlineacion(this.partidoId).subscribe({
       next: (res) => {
         this.partido = res.partido;
+        this.constatacion = res.constatacion ?? null;
         this.plantillaGuardada = res.jugadoresLocal.length > 0 || res.jugadoresVisitante.length > 0;
         this.cargarEquiposVocal();
+
+        if (this.constatacion) {
+          this.filasLocal = [];
+          this.filasVisitante = [];
+          this.loading = false;
+          return;
+        }
 
         if (res.jugadoresLocal.length > 0 || res.jugadoresVisitante.length > 0) {
           this.filasLocal = res.jugadoresLocal.map((r) => this.filaDesdeRegistro(r));

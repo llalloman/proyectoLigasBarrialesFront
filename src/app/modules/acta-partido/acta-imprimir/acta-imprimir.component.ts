@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActaPartidoService } from '../acta-partido.service';
+import { ConstatacionNoPresentacion } from '../acta-partido.model';
 import { TesoreriaService, ConfigVocaliaItem } from '../../../core/services/tesoreria.service';
 import { SancionesService } from '../../sanciones/sanciones.service';
 import { Sancion } from '../../sanciones/sancion.model';
@@ -23,6 +24,7 @@ export class ActaImprimirComponent implements OnInit {
   private parametrosRetorno: Record<string, string | number> = {};
   jugadoresLocal: any[] = [];
   jugadoresVisitante: any[] = [];
+  constatacion: ConstatacionNoPresentacion | null = null;
 
   loading = true;
   error = '';
@@ -85,8 +87,27 @@ export class ActaImprimirComponent implements OnInit {
   ngOnInit(): void {
     this.partidoId = Number(this.route.snapshot.paramMap.get('partidoId'));
     this.parametrosRetorno = { ...this.route.snapshot.queryParams };
-    this.cargarPlantilla();
+    this.cargarConstatacionOPlantilla();
     this.cargarVocal();
+  }
+
+  /** Las actas anteriores mantienen su formato; solo las nuevas declaraciones usan la constatación. */
+  private cargarConstatacionOPlantilla(): void {
+    this.actaService.obtenerAlineacion(this.partidoId).subscribe({
+      next: (res) => {
+        if (!res.constatacion) {
+          this.cargarPlantilla();
+          return;
+        }
+        this.partido = res.partido;
+        this.constatacion = res.constatacion;
+        this.jugadoresLocal = [];
+        this.jugadoresVisitante = [];
+        this.cargarTesoreria();
+        this.loading = false;
+      },
+      error: () => this.cargarPlantilla(),
+    });
   }
 
   private cargarVocal(): void {

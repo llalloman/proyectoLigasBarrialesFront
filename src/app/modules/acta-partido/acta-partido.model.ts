@@ -57,6 +57,16 @@ export interface AlineacionResponse {
   partido: any;
   jugadoresLocal: ActaAlineacion[];
   jugadoresVisitante: ActaAlineacion[];
+  constatacion?: ConstatacionNoPresentacion | null;
+}
+
+export interface ConstatacionNoPresentacion {
+  local: Array<{ jugadorId: number; nombre: string; numeroCancha: number | null }>;
+  visitante: Array<{ jugadorId: number; nombre: string; numeroCancha: number | null }>;
+  detalle: string | null;
+  registradoEn: string | null;
+  registradoPor: number | null;
+  registradoPorNombre: string | null;
 }
 
 /** Fila editable en el formulario (combina datos del jugador + el estado que el usuario elige) */
